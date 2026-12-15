@@ -85,8 +85,8 @@ attention to it: someone behind you on a train, a colleague walking past your
 desk, or a room you stepped out of without locking.
 
 While you are looking at the screen yourself, an onlooker is only caught if the
-camera picks up their face, which in practice means [someone close behind
-you](#distant-onlookers).
+camera picks up their face, which covers people behind you at normal sitting
+distance but [not necessarily someone far back](#distant-onlookers).
 
 ### What it explicitly does not defend against
 
@@ -99,17 +99,19 @@ you](#distant-onlookers).
 - **Anyone who can run code as you.** They can terminate SafeScreen.
 - **Cameras pointed at your screen.** Obviously.
 
-### Someone standing farther back can be missed
+### Someone very far back can still be missed
 
-<a id="distant-onlookers"></a>The face detector is made for faces near the
-camera. A person well behind you takes up only a small part of the picture, and
-once the frame is shrunk for the model there may be too little left of their
-face to detect. In testing, a second person who was clearly visible in the
-preview was not detected. **This also fails silently:** the panel goes on
-reading "Watching". No safe distance is given here because none has been
-measured, and it will depend on your camera and lighting. Treat
-shoulder-surfer detection as cover for someone close behind you, not for the
-whole room.
+<a id="distant-onlookers"></a>A person well behind you takes up only a small
+part of the picture, and once the frame is shrunk for the model there may be
+too little left of their face to detect. SafeScreen therefore runs two face
+models: the close-range one that judges your head pose, and a longer-range one
+that only adds people to the count. In testing, the close-range model alone
+missed a second person who was clearly visible in the preview, and the
+longer-range one found them. A face that is tiny, turned away or poorly lit can
+still be missed, and **this fails silently:** the panel goes on reading
+"Watching". No exact distance has been measured, and it depends on your camera
+and lighting. Treat shoulder-surfer detection as cover for people behind you at
+normal sitting distance, not for the whole room.
 
 ### Camera effects can silently defeat shoulder-surfer detection
 

@@ -38,15 +38,16 @@ not.
 ## What it does
 
 Look at your screen, and nothing happens. Turn your head, lean out of frame,
-walk away, or let someone lean in close over your shoulder — the screen
+walk away, or let someone else's face appear behind you — the screen
 goes black until you are the only one looking at it again.
 
 - **Real head-pose detection.** Not "is there a face somewhere in frame". The
   detector recovers yaw and roll from facial geometry and learns your neutral
   head position over time.
-- **Shoulder-surfer detection.** A second face close enough to be picked up
-  protects the screen, even while you are still looking at it. People farther
-  back can be [missed](#known-limitations).
+- **Shoulder-surfer detection.** A second face behind you protects the screen,
+  even while you are still looking at it. It runs two face models, one of them
+  made for faces farther from the camera, though someone very far back can
+  still be [missed](#known-limitations).
 - **Covers every display.** The blackout spans the whole desktop, not just the
   monitor the app happens to sit on.
 - **Frames never touch the disk.** Capture goes straight into memory through
@@ -155,11 +156,12 @@ Flickering to "visible" is a privacy failure. They are not weighted equally.
   plugin that writes a JPEG per frame rather than losing protection. The status
   console says which is running. See
   [SECURITY.md](SECURITY.md#how-camera-frames-are-handled).
-- **Someone standing farther back can be missed.** The face detector is made
-  for faces near the camera. A person well behind you takes up only a small
-  part of the picture and may not be detected, even though you can see them in
-  the preview. Treat shoulder-surfer detection as cover for someone close
-  behind you, not for the whole room.
+- **Someone very far back can still be missed.** A person across the room
+  takes up only a small part of the picture, and a face that is tiny or turned
+  away may not be detected, even when you can see them in the preview.
+  Shoulder-surfer detection covers people behind you at normal sitting
+  distance, not the whole room. No exact distance has been measured, and it
+  depends on your camera and lighting.
 - **Camera effects defeat shoulder-surfer detection.** Background blur or
   replacement erases anyone standing behind you before SafeScreen sees the
   frame. It now prefers a physical camera over virtual ones and warns when it
