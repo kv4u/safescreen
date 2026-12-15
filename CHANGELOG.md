@@ -6,6 +6,8 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+## [1.0.2] — 2026-12-14
+
 ### Removed
 
 - **The experimental Android target.** It was never built by CI, its camera
@@ -185,6 +187,7 @@ First public release. Windows is the supported platform.
   [SECURITY.md](SECURITY.md#camera-effects).
 - Android support is experimental and unsupported.
 
-[Unreleased]: https://github.com/kv4u/safescreen/compare/v1.0.1...HEAD
+[Unreleased]: https://github.com/kv4u/safescreen/compare/v1.0.2...HEAD
+[1.0.2]: https://github.com/kv4u/safescreen/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/kv4u/safescreen/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/kv4u/safescreen/releases/tag/v1.0.0
