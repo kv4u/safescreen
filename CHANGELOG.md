@@ -6,6 +6,15 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+## [1.0.3] — 2026-12-14
+
+### Changed
+
+- **Says that shoulder-surfer detection needs the person to be close.** A second
+  person standing well behind the user was not detected in testing, although
+  they were clearly visible in the preview. The app, README, website and
+  SECURITY.md promised more than that. Detection itself is unchanged.
+
 ## [1.0.2] — 2026-12-14
 
 ### Removed
@@ -187,7 +196,8 @@ First public release. Windows is the supported platform.
   [SECURITY.md](SECURITY.md#camera-effects).
 - Android support is experimental and unsupported.
 
-[Unreleased]: https://github.com/kv4u/safescreen/compare/v1.0.2...HEAD
+[Unreleased]: https://github.com/kv4u/safescreen/compare/v1.0.3...HEAD
+[1.0.3]: https://github.com/kv4u/safescreen/compare/v1.0.2...v1.0.3
 [1.0.2]: https://github.com/kv4u/safescreen/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/kv4u/safescreen/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/kv4u/safescreen/releases/tag/v1.0.0
