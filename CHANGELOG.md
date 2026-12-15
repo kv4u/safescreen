@@ -6,6 +6,15 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **Shoulder-surfer detection now also runs a longer-range face model.** The
+  close-range model missed a person standing well behind the user, even in a
+  sharp full-size photo; the longer-range model found them. It only adds people
+  to the count and never supplies head pose, so look-away behaviour is
+  unchanged. Both models' results are merged before counting, so the user's own
+  face is never counted twice.
+
 ## [1.0.3] — 2026-12-14
 
 ### Changed

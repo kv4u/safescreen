@@ -16,6 +16,7 @@ import 'package:face_detection_tflite/face_detection_tflite.dart' as tflite;
 
 import 'camera_effects.dart';
 import 'camera_selection.dart';
+import 'face_merge.dart';
 import 'gaze_detector_service.dart';
 import 'head_pose_estimator.dart';
 import 'native_camera.dart';
@@ -40,6 +41,11 @@ class CameraGazeService {
   bool _isProcessing = false;
 
   tflite.FaceDetector? _tfliteDetector;
+
+  /// A second, longer-range detector used only to notice people farther back.
+  /// The close-range model above misses a face that is a small part of the
+  /// picture; this one found it in testing. It never supplies head pose.
+  tflite.FaceDetector? _wideDetector;
   final SecureFrameStore _frameStore = SecureFrameStore();
   final NativeCameraCapture _nativeCamera = NativeCameraCapture();
   final PitchBaseline _pitchBaseline = PitchBaseline();
@@ -229,6 +235,10 @@ class CameraGazeService {
       final tflite.FaceDetector detector = tflite.FaceDetector();
       await detector.initialize(model: tflite.FaceDetectionModel.frontCamera);
       _tfliteDetector = detector;
+
+      final tflite.FaceDetector wide = tflite.FaceDetector();
+      await wide.initialize(model: tflite.FaceDetectionModel.backCamera);
+      _wideDetector = wide;
     } catch (e) {
       debugPrint('SafeScreen TFLite init failed: $e');
       onError?.call('Face detection failed to initialise: $e');
@@ -271,7 +281,7 @@ class CameraGazeService {
 
   Future<void> _captureAndDetectWindows() async {
     if (_stopping) return;
-    if (_tfliteDetector == null) return;
+    if (_tfliteDetector == null || _wideDetector == null) return;
     final bool haveSource =
         _nativeCamera.isRunning ||
         (_controller != null && _controller!.value.isInitialized);
@@ -305,11 +315,18 @@ class CameraGazeService {
         // `fast` mode is deliberate. The package defaults to
         // FaceDetectionMode.full, which additionally runs a 468-point mesh and
         // two iris models per face — none of which this app uses.
-        final List<tflite.Face> faces = await _tfliteDetector!.detectFaces(
-          bytes,
-          mode: tflite.FaceDetectionMode.fast,
-        );
-        _observeWindowsFaces(faces);
+        final List<List<tflite.Face>> found =
+            await Future.wait(<Future<List<tflite.Face>>>[
+              _tfliteDetector!.detectFaces(
+                bytes,
+                mode: tflite.FaceDetectionMode.fast,
+              ),
+              _wideDetector!.detectFaces(
+                bytes,
+                mode: tflite.FaceDetectionMode.fast,
+              ),
+            ]);
+        _observeWindowsFaces(found[0], found[1]);
       }
     } catch (e) {
       debugPrint('SafeScreen Windows capture: $e');
@@ -328,7 +345,13 @@ class CameraGazeService {
           ? _intervalWhileVisible
           : _intervalWhileProtected;
 
-  void _observeWindowsFaces(List<tflite.Face> faces) {
+  /// [faces] come from the close-range model and drive head pose;
+  /// [wideFaces] come from the longer-range one and only add people the first
+  /// missed.
+  void _observeWindowsFaces(
+    List<tflite.Face> faces,
+    List<tflite.Face> wideFaces,
+  ) {
     if (faces.isEmpty) {
       _lastPose = null;
       gazeDetector.observe(const GazeSample.noFace());
@@ -336,8 +359,12 @@ class CameraGazeService {
     }
 
     // More than one face is itself disqualifying, so pose does not matter.
-    if (faces.length > 1) {
-      gazeDetector.observe(GazeSample(faceCount: faces.length));
+    final int faceCount = countDistinctFaces(
+      faces.map(_boxOf).toList(),
+      wideFaces.map(_boxOf).toList(),
+    );
+    if (faceCount > 1) {
+      gazeDetector.observe(GazeSample(faceCount: faceCount));
       return;
     }
 
@@ -373,6 +400,11 @@ class CameraGazeService {
     if (pose.yaw.abs() < 10.0 && pose.roll.abs() < 15.0) {
       _pitchBaseline.observe(pose.pitchRatio);
     }
+  }
+
+  FaceBox _boxOf(tflite.Face face) {
+    final tflite.BoundingBox b = face.boundingBox;
+    return FaceBox(b.topLeft.x, b.topLeft.y, b.bottomRight.x, b.bottomRight.y);
   }
 
   /// Extracts the five keypoints the pose estimator needs, or null if the
@@ -416,6 +448,11 @@ class CameraGazeService {
       _tfliteDetector?.dispose();
     } catch (_) {}
     _tfliteDetector = null;
+
+    try {
+      _wideDetector?.dispose();
+    } catch (_) {}
+    _wideDetector = null;
 
     try {
       await _controller?.dispose();
