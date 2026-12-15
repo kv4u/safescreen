@@ -6,6 +6,8 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+## [1.0.4] — 2026-12-15
+
 ### Changed
 
 - **Shoulder-surfer detection now also runs a longer-range face model.** The
@@ -205,7 +207,8 @@ First public release. Windows is the supported platform.
   [SECURITY.md](SECURITY.md#camera-effects).
 - Android support is experimental and unsupported.
 
-[Unreleased]: https://github.com/kv4u/safescreen/compare/v1.0.3...HEAD
+[Unreleased]: https://github.com/kv4u/safescreen/compare/v1.0.4...HEAD
+[1.0.4]: https://github.com/kv4u/safescreen/compare/v1.0.3...v1.0.4
 [1.0.3]: https://github.com/kv4u/safescreen/compare/v1.0.2...v1.0.3
 [1.0.2]: https://github.com/kv4u/safescreen/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/kv4u/safescreen/compare/v1.0.0...v1.0.1
