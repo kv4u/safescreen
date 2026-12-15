@@ -349,7 +349,7 @@ footer .spacer { margin-left: auto; }
   </p>
   <p class="deck">
     It reads your head position through the webcam, and blacks the screen out
-    the moment you stop looking at it — or the moment a second face appears
+    the moment you stop looking at it — or when it picks up a second face close
     behind you.
   </p>
 
@@ -398,7 +398,7 @@ footer .spacer { margin-left: auto; }
   <div class="trigs">
     <button class="trig" data-r="lookedAway">Look away</button>
     <button class="trig" data-r="noFace">Leave desk</button>
-    <button class="trig" data-r="multipleFaces">Someone behind you</button>
+    <button class="trig" data-r="multipleFaces">Someone close behind you</button>
   </div>
 
   <p class="caption">
@@ -473,9 +473,10 @@ footer .spacer { margin-left: auto; }
           <span class="n">→</span>
           <h3>A second face is one too many</h3>
           <div><p>
-            Shoulder-surfer detection protects the screen when someone else
-            appears in frame — even while you are still looking at it yourself.
-            On by default, and switchable off if you share a desk.
+            Shoulder-surfer detection protects the screen when it picks up someone
+            else close behind you — even while you are still looking at it
+            yourself. People farther back can be missed. On by default, and
+            switchable off if you share a desk.
           </p></div>
         </div>
         <div class="block">
@@ -658,13 +659,18 @@ footer .spacer { margin-left: auto; }
         </li>
         <li>
           <span class="x">✗</span>
+          <b>Not watching the whole room</b>
+          <span class="t">The face detector is made for faces near the camera. Someone standing well behind you may not be detected, even when you can see them in the preview.</span>
+        </li>
+        <li>
+          <span class="x">✗</span>
           <b>Not proof against camera effects</b>
           <span class="t">Background blur erases anyone behind you before SafeScreen sees the frame. It prefers a physical camera and warns otherwise. Windows Studio Effects applies to the hardware itself and cannot be avoided, so SafeScreen asks the camera and warns when blur or automatic framing is on.</span>
         </li>
         <li>
           <span class="x">&#10007;</span>
           <b>Not face recognition</b>
-          <span class="t">It knows a face is present and roughly where it points — not whose it is. Shoulder-surfer detection triggers on any second face, including one on a poster.</span>
+          <span class="t">It knows a face is present and roughly where it points — not whose it is. Shoulder-surfer detection triggers on any second face it detects, including one on a poster.</span>
         </li>
         <li>
           <span class="x">✗</span>
