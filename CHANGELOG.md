@@ -6,6 +6,16 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+## [1.0.5] — 2026-12-15
+
+### Changed
+
+- **Shoulder-surfer wording matches what the detector now does.** After the
+  longer-range face model was added in 1.0.4, the app, README, website and
+  SECURITY.md still said a second person had to be close. They now say people
+  behind you at normal sitting distance are covered, and that someone very far
+  back, tiny or turned away can still be missed. Detection is unchanged.
+
 ## [1.0.4] — 2026-12-15
 
 ### Changed
@@ -207,7 +217,8 @@ First public release. Windows is the supported platform.
   [SECURITY.md](SECURITY.md#camera-effects).
 - Android support is experimental and unsupported.
 
-[Unreleased]: https://github.com/kv4u/safescreen/compare/v1.0.4...HEAD
+[Unreleased]: https://github.com/kv4u/safescreen/compare/v1.0.5...HEAD
+[1.0.5]: https://github.com/kv4u/safescreen/compare/v1.0.4...v1.0.5
 [1.0.4]: https://github.com/kv4u/safescreen/compare/v1.0.3...v1.0.4
 [1.0.3]: https://github.com/kv4u/safescreen/compare/v1.0.2...v1.0.3
 [1.0.2]: https://github.com/kv4u/safescreen/compare/v1.0.1...v1.0.2
