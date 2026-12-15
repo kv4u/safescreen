@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:camera/camera.dart';
 import 'package:window_manager/window_manager.dart';
-import 'package:permission_handler/permission_handler.dart';
 import 'package:tray_manager/tray_manager.dart' as tray;
 import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as path;
@@ -14,8 +13,6 @@ import 'services/autostart.dart';
 import 'services/camera_selection.dart';
 import 'services/settings_service.dart';
 import 'theme/tokens.dart';
-import 'overlay/overlay_screen.dart';
-import 'package:flutter_overlay_window/flutter_overlay_window.dart';
 
 // ---------------------------------------------------------------------------
 // Entry points
@@ -67,14 +64,6 @@ void main(List<String> args) async {
 class _WindowsTrayListener extends WindowListener {
   @override
   void onWindowMinimize() => windowManager.hide();
-}
-
-@pragma('vm:entry-point')
-void overlayMain() {
-  WidgetsFlutterBinding.ensureInitialized();
-  runApp(
-    const MaterialApp(debugShowCheckedModeBanner: false, home: OverlayScreen()),
-  );
 }
 
 // ---------------------------------------------------------------------------
@@ -136,7 +125,6 @@ class _SafeScreenHomeState extends State<SafeScreenHome>
     with tray.TrayListener {
   bool _checking = true;
   String? _error;
-  bool _canOpenSettings = false;
   bool _showSettings = false;
   double _sensitivity = SettingsService.instance.sensitivity;
   bool _detectShoulderSurfers = SettingsService.instance.detectShoulderSurfers;
@@ -247,25 +235,8 @@ class _SafeScreenHomeState extends State<SafeScreenHome>
     setState(() {
       _checking = true;
       _error = null;
-      _canOpenSettings = false;
     });
     try {
-      if (Platform.isAndroid || Platform.isIOS) {
-        final status = await Permission.camera.request();
-        if (!status.isGranted) {
-          if (mounted) {
-            setState(() {
-              _checking = false;
-              _canOpenSettings = status.isPermanentlyDenied;
-              _error =
-                  status.isPermanentlyDenied
-                      ? 'Camera access was permanently denied. Enable it in Settings.'
-                      : 'Camera access is required to detect gaze.';
-            });
-          }
-          return;
-        }
-      }
       final cameras = await availableCameras();
       if (cameras.isEmpty) {
         if (mounted) {
@@ -314,38 +285,7 @@ class _SafeScreenHomeState extends State<SafeScreenHome>
   // ── Navigation ────────────────────────────────────────────────────────────
 
   void _goToProtection() {
-    if (!Platform.isAndroid) {
-      Navigator.of(context).push(_route(const ProtectionActiveScreen()));
-      return;
-    }
-    _startAndroidOverlay();
-  }
-
-  Future<void> _startAndroidOverlay() async {
-    try {
-      // ignore: unnecessary_null_aware_operator
-      bool granted = (await FlutterOverlayWindow.isPermissionGranted()) == true;
-      if (!granted) {
-        // ignore: unnecessary_null_aware_operator
-        granted = (await FlutterOverlayWindow.requestPermission()) == true;
-      }
-      if (!granted || !mounted) return;
-      await FlutterOverlayWindow.showOverlay(
-        height: WindowSize.fullCover,
-        width: WindowSize.matchParent,
-        flag: OverlayFlag.defaultFlag,
-        overlayTitle: 'SafeScreen',
-        overlayContent: 'Privacy protection active',
-      );
-      if (!mounted) return;
-      Navigator.of(context).push(_route(const ProtectionActiveScreen()));
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Overlay error: $e')));
-      }
-    }
+    Navigator.of(context).push(_route(const ProtectionActiveScreen()));
   }
 
   void _goToPrivacyScreen() {
@@ -426,16 +366,6 @@ class _SafeScreenHomeState extends State<SafeScreenHome>
         Text(_error!, style: T.body),
         const SizedBox(height: S.x6),
         PanelButton(label: 'Retry', primary: true, onPressed: _checkCamera),
-        if (_canOpenSettings) ...[
-          const SizedBox(height: S.x2),
-          PanelButton(
-            label: 'Open system settings',
-            onPressed: () async {
-              await openAppSettings();
-              if (mounted) _checkCamera();
-            },
-          ),
-        ],
       ],
     );
   }
@@ -475,7 +405,7 @@ class _SafeScreenHomeState extends State<SafeScreenHome>
         ],
         const SizedBox(height: S.x6),
         PanelButton(
-          label: Platform.isAndroid ? 'Start overlay' : 'Start protection',
+          label: 'Start protection',
           primary: true,
           icon: Icons.shield_outlined,
           onPressed: _goToProtection,

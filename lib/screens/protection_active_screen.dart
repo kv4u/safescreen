@@ -1,6 +1,5 @@
-// Protection screen: the camera runs while this route is mounted. On Windows
-// the window expands to a fullscreen blackout when the user looks away; on
-// Android (experimental) it notifies the separate overlay process instead.
+// Protection screen: the camera runs while this route is mounted, and the
+// window expands to a fullscreen blackout when the user looks away.
 
 import 'dart:async';
 import 'dart:io';
@@ -9,7 +8,6 @@ import 'dart:typed_data';
 
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_overlay_window/flutter_overlay_window.dart';
 import 'package:screen_retriever/screen_retriever.dart';
 import 'package:window_manager/window_manager.dart';
 
@@ -278,11 +276,6 @@ class _ProtectionActiveScreenState extends State<ProtectionActiveScreen>
     final bool isVisible = _gazeDetector.isScreenVisible;
     _lastNotifiedVisible = isVisible;
 
-    if (Platform.isAndroid) {
-      try {
-        FlutterOverlayWindow.shareData(isVisible ? 'looking' : 'away');
-      } catch (_) {}
-    }
     if (Platform.isWindows) {
       _scheduleWindowUpdate();
     }
@@ -300,13 +293,6 @@ class _ProtectionActiveScreenState extends State<ProtectionActiveScreen>
       if (!mounted) return;
       setState(() => _isStarting = false);
       _lastNotifiedVisible = _gazeDetector.isScreenVisible;
-      if (Platform.isAndroid) {
-        try {
-          FlutterOverlayWindow.shareData(
-            _gazeDetector.isScreenVisible ? 'looking' : 'away',
-          );
-        } catch (_) {}
-      }
       if (Platform.isWindows) _applyWindowMode();
     } catch (e) {
       if (mounted) {
@@ -322,13 +308,6 @@ class _ProtectionActiveScreenState extends State<ProtectionActiveScreen>
     await _cameraGazeService.stop();
     if (Platform.isWindows) {
       await _restoreWindowSize();
-    }
-    if (Platform.isAndroid) {
-      // Without this the overlay service outlives the camera and stays stuck on
-      // whatever state it saw last — potentially a permanent black screen.
-      try {
-        await FlutterOverlayWindow.closeOverlay();
-      } catch (_) {}
     }
     if (mounted) Navigator.of(context).pop();
   }

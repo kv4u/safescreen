@@ -59,8 +59,7 @@ extension ProtectionReasonMessage on ProtectionReason {
 
 /// One frame's worth of evidence.
 ///
-/// Fields are nullable because the two platforms measure different things:
-/// ML Kit reports Euler angles and eye-open probabilities, while the Windows
+/// Fields are nullable because not every source measures everything: the
 /// TFLite path reports keypoint geometry with no eye-openness signal at all.
 /// A null field means "not measured", never "zero" — the detector skips checks
 /// it has no data for rather than guessing.
@@ -91,17 +90,17 @@ class GazeSample {
   /// Horizontal head rotation in degrees; 0 = facing the camera.
   final double? yawDeg;
 
-  /// Vertical head rotation in degrees (Android/ML Kit only).
+  /// Vertical head rotation in degrees, where measured.
   final double? pitchDeg;
 
   /// Normalised nose-below-eyes deviation from the user's neutral pose
-  /// (Windows only — see `head_pose_estimator.dart`). Unitless.
+  /// (see `head_pose_estimator.dart`). Unitless.
   final double? pitchDeviation;
 
   /// Head tilt in degrees.
   final double? rollDeg;
 
-  /// Eye-open probability in [0,1] (Android/ML Kit only).
+  /// Eye-open probability in [0,1], where measured.
   final double? leftEyeOpen;
   final double? rightEyeOpen;
 }

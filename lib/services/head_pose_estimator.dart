@@ -1,7 +1,7 @@
 // Head-pose estimation from BlazeFace's 6 keypoints.
 //
 // The Windows detector (face_detection_tflite) does not report Euler angles the
-// way ML Kit does on Android, but it does report five usable keypoints. Their
+// way some mobile SDKs do, but it does report five usable keypoints. Their
 // relative geometry is enough to recover yaw and roll analytically, and to
 // derive a normalised pitch metric.
 //

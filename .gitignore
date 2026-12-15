@@ -39,14 +39,9 @@ app.*.symbols
 # Obfuscation related
 app.*.map.json
 
-# Android Studio will place build artifacts here
-/android/app/debug
-/android/app/profile
-/android/app/release
+# Leftovers from local builds of the removed Android target
+/android/
 
-# Native build output (the .cxx tree is several thousand generated files)
-/android/app/.cxx/
-/android/.gradle/
 /windows/flutter/ephemeral/
 /windows/flutter/generated_plugin*
 **/generated_plugin_registrant.*

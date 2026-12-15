@@ -1,24 +1,17 @@
 // Camera + face detection pipeline.
 //
-// Windows (the supported target): frames come from SafeScreen's own Media
+// Frames come from SafeScreen's own Media
 // Foundation path (`native_camera.dart`, `windows/runner/mf_camera.cpp`) and
 // never touch the disk. If that cannot start, a self-scheduling `takePicture`
 // loop takes over, with each file destroyed immediately by
 // `secure_frame_store.dart`. Detection runs in `FaceDetectionMode.fast`, which
 // yields the bounding box plus six keypoints; those keypoints are converted to
 // real head pose by `head_pose_estimator.dart`.
-//
-// Android (experimental): live image stream into ML Kit, which reports Euler
-// angles and eye-open probabilities directly.
 
 import 'dart:async';
-import 'dart:io';
-
-import 'dart:ui' show Size;
 
 import 'package:camera/camera.dart';
 import 'package:flutter/foundation.dart';
-import 'package:google_mlkit_face_detection/google_mlkit_face_detection.dart';
 import 'package:face_detection_tflite/face_detection_tflite.dart' as tflite;
 
 import 'camera_effects.dart';
@@ -44,19 +37,14 @@ class CameraGazeService {
   final void Function(String message)? onError;
 
   CameraController? _controller;
-  FaceDetector? _faceDetector;
   bool _isProcessing = false;
-  int _frameCount = 0;
 
-  // Windows
   tflite.FaceDetector? _tfliteDetector;
   final SecureFrameStore _frameStore = SecureFrameStore();
   final NativeCameraCapture _nativeCamera = NativeCameraCapture();
   final PitchBaseline _pitchBaseline = PitchBaseline();
   Timer? _nextCapture;
   bool _stopping = false;
-
-  static const int _frameSkip = 2;
 
   /// Capture modes to try, cheapest first.
   ///
@@ -143,9 +131,7 @@ class CameraGazeService {
   static const Duration _intervalWhileProtected = Duration(milliseconds: 400);
 
   bool get isRunning =>
-      _nativeCamera.isRunning ||
-      (_controller != null &&
-          (_controller!.value.isStreamingImages || _nextCapture != null));
+      _nativeCamera.isRunning || (_controller != null && _nextCapture != null);
 
   CameraController? get controller => _controller;
 
@@ -194,20 +180,7 @@ class CameraGazeService {
     }
     final CameraDescription camera = cameras[choice.index];
 
-    if (Platform.isWindows) {
-      await _startWindows(camera);
-    } else {
-      _controller = await _initializeWithFallback(camera);
-      if (_controller == null) return; // onError already reported
-      _faceDetector = FaceDetector(
-        options: FaceDetectorOptions(
-          enableClassification: true,
-          performanceMode: FaceDetectorMode.fast,
-          minFaceSize: 0.15,
-        ),
-      );
-      await _controller!.startImageStream(_onImage);
-    }
+    await _startWindows(camera);
   }
 
   /// Opens the camera at the first mode it will accept.
@@ -225,7 +198,6 @@ class CameraGazeService {
         camera,
         preset,
         enableAudio: false,
-        imageFormatGroup: Platform.isWindows ? null : ImageFormatGroup.yuv420,
       );
       try {
         await candidate.initialize();
@@ -250,7 +222,7 @@ class CameraGazeService {
     return null;
   }
 
-  // ── Windows ───────────────────────────────────────────────────────────────
+  // ── Capture ───────────────────────────────────────────────────────────────
 
   Future<void> _startWindows(CameraDescription camera) async {
     try {
@@ -429,73 +401,6 @@ class CameraGazeService {
     );
   }
 
-  // ── Android (experimental) ────────────────────────────────────────────────
-
-  void _onImage(CameraImage image) {
-    if (_isProcessing) return;
-    _frameCount++;
-    if (_frameCount % _frameSkip != 0) return;
-
-    _isProcessing = true;
-    _processImage(image).whenComplete(() => _isProcessing = false);
-  }
-
-  Future<void> _processImage(CameraImage image) async {
-    final bool wasVisible = gazeDetector.isScreenVisible;
-    try {
-      final InputImage? inputImage = _imageToInputImage(image);
-      if (inputImage == null) {
-        gazeDetector.observeError();
-        return;
-      }
-
-      final List<Face> faces = await _faceDetector!.processImage(inputImage);
-      if (faces.isEmpty) {
-        gazeDetector.observe(const GazeSample.noFace());
-      } else {
-        final Face face = faces.first;
-        gazeDetector.observe(
-          GazeSample(
-            faceCount: faces.length,
-            yawDeg: face.headEulerAngleY,
-            pitchDeg: face.headEulerAngleX,
-            rollDeg: face.headEulerAngleZ,
-            leftEyeOpen: face.leftEyeOpenProbability,
-            rightEyeOpen: face.rightEyeOpenProbability,
-          ),
-        );
-      }
-    } catch (e) {
-      debugPrint('SafeScreen processImage: $e');
-      gazeDetector.observeError();
-    } finally {
-      if (gazeDetector.isScreenVisible != wasVisible) {
-        onGazeStateChanged?.call();
-      }
-    }
-  }
-
-  InputImage? _imageToInputImage(CameraImage image) {
-    try {
-      final WriteBuffer allBytes = WriteBuffer();
-      for (final Plane plane in image.planes) {
-        allBytes.putUint8List(plane.bytes);
-      }
-      final Uint8List bytes = allBytes.done().buffer.asUint8List();
-      return InputImage.fromBytes(
-        bytes: bytes,
-        metadata: InputImageMetadata(
-          size: Size(image.width.toDouble(), image.height.toDouble()),
-          rotation: InputImageRotation.rotation270deg,
-          format: InputImageFormat.nv21,
-          bytesPerRow: image.planes[0].bytesPerRow,
-        ),
-      );
-    } catch (_) {
-      return null;
-    }
-  }
-
   // ── Teardown ──────────────────────────────────────────────────────────────
 
   Future<void> stop() async {
@@ -513,19 +418,10 @@ class CameraGazeService {
     _tfliteDetector = null;
 
     try {
-      if (_controller?.value.isStreamingImages ?? false) {
-        await _controller?.stopImageStream();
-      }
-    } catch (_) {}
-    try {
       await _controller?.dispose();
-    } catch (_) {}
-    try {
-      await _faceDetector?.close();
     } catch (_) {}
 
     _controller = null;
-    _faceDetector = null;
     _isProcessing = false;
     _activeResolution = null;
     _lastPose = null;

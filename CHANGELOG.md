@@ -6,6 +6,13 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### Removed
+
+- **The experimental Android target.** It was never built by CI, its camera
+  frames were converted to the wrong format, and the image rotation was
+  hardcoded. A security tool should not ship code that looks supported and is
+  not. SafeScreen is Windows-only; the Android code remains in git history.
+
 ### Added
 
 - **Warns when the camera is blurring the background or auto-framing.**

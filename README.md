@@ -165,8 +165,7 @@ Flickering to "visible" is a privacy failure. They are not weighted equally.
   stop someone using your keyboard. Use `Win`+`L`.
 - **Poor lighting degrades detection.** Backlighting in particular. The failure
   direction is safe — it protects rather than exposes — but it can be annoying.
-- **Android is experimental.** The code is present and roughly works, but it is
-  unsupported, untested in this release, and not built by CI.
+- **Windows only.** There is no Android, macOS or Linux version.
 
 ## Roadmap
 
