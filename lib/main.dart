@@ -381,8 +381,8 @@ class _SafeScreenHomeState extends State<SafeScreenHome>
         const Text('Ready', style: T.state),
         const SizedBox(height: S.x3),
         Text(
-          'Your screen goes dark when you look away, or when a second '
-          'face appears behind you.',
+          'Your screen goes dark when you look away, or when it picks up a '
+          'second face close behind you.',
           style: T.body,
         ),
         const SizedBox(height: S.x6),
@@ -535,7 +535,8 @@ class _SafeScreenHomeState extends State<SafeScreenHome>
                     Text('SHOULDER-SURFER', style: T.label),
                     const SizedBox(height: 2),
                     Text(
-                      'Protect when a second face appears',
+                      'Protect when a second face is detected. People '
+                      'farther back can be missed.',
                       style: T.body.copyWith(fontSize: 11),
                     ),
                   ],

@@ -84,6 +84,10 @@ An unauthorised person **looking at your screen** while you are not paying
 attention to it: someone behind you on a train, a colleague walking past your
 desk, or a room you stepped out of without locking.
 
+While you are looking at the screen yourself, an onlooker is only caught if the
+camera picks up their face, which in practice means [someone close behind
+you](#distant-onlookers).
+
 ### What it explicitly does not defend against
 
 - **Anyone with access to your machine.** SafeScreen is not a lock screen. It
@@ -94,6 +98,18 @@ desk, or a room you stepped out of without locking.
   APIs.
 - **Anyone who can run code as you.** They can terminate SafeScreen.
 - **Cameras pointed at your screen.** Obviously.
+
+### Someone standing farther back can be missed
+
+<a id="distant-onlookers"></a>The face detector is made for faces near the
+camera. A person well behind you takes up only a small part of the picture, and
+once the frame is shrunk for the model there may be too little left of their
+face to detect. In testing, a second person who was clearly visible in the
+preview was not detected. **This also fails silently:** the panel goes on
+reading "Watching". No safe distance is given here because none has been
+measured, and it will depend on your camera and lighting. Treat
+shoulder-surfer detection as cover for someone close behind you, not for the
+whole room.
 
 ### Camera effects can silently defeat shoulder-surfer detection
 
