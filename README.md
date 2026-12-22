@@ -56,7 +56,10 @@ goes black until you are the only one looking at it again.
   The screen protects itself. It never stays exposed because something broke.
 - **Tray-resident.** Minimises out of the way and keeps working. Right-click
   the icon to pause for 15 minutes or an hour, which frees the camera for a
-  call. Protection starts again by itself.
+  call. Protection starts again by itself. Hover over the icon to see whether
+  you are protected.
+- **Hide now.** `Ctrl`+`Alt`+`H` blacks out the screen at once while protecting
+  or paused, and again to undo it.
 - **No network. No telemetry. No account.** Nothing leaves your machine.
 
 <p align="center">
@@ -142,11 +145,14 @@ Flickering to "visible" is a privacy failure. They are not weighted equally.
 
 | Setting | Default | Effect |
 |---|---|---|
+| Camera | Automatic | Which webcam to use. Shown when there is more than one |
 | Sensitivity | Strict | Angular tolerance (±40° lenient → ±15° strict) and how many frames each transition needs |
 | Shoulder-surfer detection | On | Protect when a second face is detected |
 | Only if facing the screen | Off | Ignore a second person who is clearly turned away. If that cannot be judged, the screen still protects |
 | Camera preview | On | Show the live image in the status console. Detection is unaffected |
 | Lock Windows when away | Off | Lock the PC, like `Win`+`L`, once nobody has been at the screen for 1 to 15 minutes while protecting |
+| Stop button locks Windows | Off | On the black screen, **Stop protection** locks the PC first. Anyone facing the camera can still reveal the screen |
+| Hide-now shortcut | On | `Ctrl`+`Alt`+`H` blacks out the screen at once while protecting or paused |
 | Start with Windows | Off | Launch into the tray at sign-in and begin protecting straight away |
 
 ## Known limitations

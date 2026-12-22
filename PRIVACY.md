@@ -39,12 +39,16 @@ Full detail in [SECURITY.md](SECURITY.md#how-camera-frames-are-handled).
 
 ## What is stored
 
-Five settings, via `shared_preferences`, in your local app data:
+Up to eight settings, via `shared_preferences`, in your local app data:
 
 - `sensitivity` — a number between 0 and 1
 - `detect_shoulder_surfers` — a boolean
 - `ignore_onlookers_facing_away` — a boolean
 - `lock_after_minutes` — a whole number, 0 when off
+- `stop_locks_windows` — a boolean
+- `hide_hotkey` — a boolean
+- `preferred_camera` — the name and device path of the camera you picked, only
+  if you picked one
 - `show_camera_preview` — a boolean
 
 And, **only if you turn on Start with Windows**, one registry value:

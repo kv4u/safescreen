@@ -11,7 +11,9 @@ import 'screens/protection_active_screen.dart';
 import 'services/app_exit.dart';
 import 'services/autostart.dart';
 import 'services/camera_selection.dart';
+import 'services/hide_hotkey.dart';
 import 'services/pause_controller.dart';
+import 'services/protection_status.dart';
 import 'services/settings_service.dart';
 import 'theme/tokens.dart';
 
@@ -139,6 +141,12 @@ class _SafeScreenHomeState extends State<SafeScreenHome>
   String? _cameraName;
 
   bool _cameraIsVirtual = false;
+
+  /// Connected cameras, as Windows names them.
+  List<CameraDescription> _cameras = const <CameraDescription>[];
+  String? _preferredCamera = SettingsService.instance.preferredCamera;
+  bool _stopLocksWindows = SettingsService.instance.stopLocksWindows;
+  bool _hideHotkey = SettingsService.instance.hideHotkey;
   bool _showCameraPreview = SettingsService.instance.showCameraPreview;
   bool _startWithWindows = false;
   bool _autostartHandled = false;
@@ -165,6 +173,7 @@ class _SafeScreenHomeState extends State<SafeScreenHome>
     if (Platform.isWindows) {
       tray.trayManager.addListener(this);
       PauseController.instance.addListener(_updateTray);
+      protectionStatus.addListener(_updateTray);
       _initWindowsTray();
     }
   }
@@ -174,6 +183,7 @@ class _SafeScreenHomeState extends State<SafeScreenHome>
     if (Platform.isWindows) {
       tray.trayManager.removeListener(this);
       PauseController.instance.removeListener(_updateTray);
+      protectionStatus.removeListener(_updateTray);
       tray.trayManager.destroy();
     }
     super.dispose();
@@ -199,16 +209,18 @@ class _SafeScreenHomeState extends State<SafeScreenHome>
     }
   }
 
-  /// Offers pausing only while there is something to pause.
+  /// Says what SafeScreen is doing, and offers pausing only while there is
+  /// something to pause.
   Future<void> _updateTray() async {
     final PauseController pause = PauseController.instance;
+    final String status = protectionStatus.value.label;
     try {
-      await tray.trayManager.setToolTip(
-        pause.isPaused ? 'SafeScreen (paused)' : 'SafeScreen',
-      );
+      await tray.trayManager.setToolTip('SafeScreen: $status');
       await tray.trayManager.setContextMenu(
         tray.Menu(
           items: [
+            tray.MenuItem(key: 'status', label: status, disabled: true),
+            tray.MenuItem.separator(),
             tray.MenuItem(key: 'show', label: 'Show SafeScreen'),
             tray.MenuItem(key: 'hide', label: 'Hide to tray'),
             tray.MenuItem.separator(),
@@ -279,30 +291,11 @@ class _SafeScreenHomeState extends State<SafeScreenHome>
         }
         return;
       }
-      // Same rule CameraGazeService applies, so the panel reports the device
-      // that will actually be used.
-      final CameraChoice? choice = chooseCamera(
-        cameras
-            .map(
-              (CameraDescription c) => CameraOption.fromRaw(
-                c.name,
-                isFront: c.lensDirection == CameraLensDirection.front,
-              ),
-            )
-            .toList(),
-      );
-
       if (mounted) {
         setState(() {
           _checking = false;
-          final String name = choice?.option.name.trim() ?? '';
-          _cameraName = name.isEmpty ? null : name;
-          _cameraIsVirtual = choice?.isVirtual ?? false;
+          _useCameras(cameras);
         });
-        if (widget.launchedAtSignIn && !_autostartHandled) {
-          _autostartHandled = true;
-          _goToProtection();
-        }
       }
     } catch (e) {
       if (mounted) {
@@ -311,13 +304,55 @@ class _SafeScreenHomeState extends State<SafeScreenHome>
           _error = e.toString();
         });
       }
+    } finally {
+      // Even when the check failed: at sign-in the camera may simply not be
+      // ready, and the protection screen is what keeps trying and says so.
+      if (mounted && widget.launchedAtSignIn && !_autostartHandled) {
+        _autostartHandled = true;
+        _goToProtection(atSignIn: true);
+      }
+    }
+  }
+
+  List<CameraOption> get _cameraOptions => <CameraOption>[
+    for (final CameraDescription c in _cameras)
+      CameraOption.fromRaw(
+        c.name,
+        isFront: c.lensDirection == CameraLensDirection.front,
+      ),
+  ];
+
+  /// Same rule CameraGazeService applies, so the panel reports the device that
+  /// will actually be used.
+  void _useCameras(List<CameraDescription> cameras) {
+    _cameras = cameras;
+    final CameraChoice? choice = chooseCamera(
+      _cameraOptions,
+      preferred: _preferredCamera,
+    );
+    final String name = choice?.option.name.trim() ?? '';
+    _cameraName = name.isEmpty ? null : name;
+    _cameraIsVirtual = choice?.isVirtual ?? false;
+  }
+
+  /// Picks up a webcam plugged in since the last look.
+  Future<void> _refreshCameras() async {
+    try {
+      final List<CameraDescription> cameras = await availableCameras();
+      if (mounted && cameras.isNotEmpty) setState(() => _useCameras(cameras));
+    } catch (e) {
+      debugPrint('SafeScreen: could not list cameras: $e');
     }
   }
 
   // ── Navigation ────────────────────────────────────────────────────────────
 
-  void _goToProtection() {
-    Navigator.of(context).push(_route(const ProtectionActiveScreen()));
+  Future<void> _goToProtection({bool atSignIn = false}) async {
+    await Navigator.of(
+      context,
+    ).push(_route(ProtectionActiveScreen(startedAtSignIn: atSignIn)));
+    // An error from before protection ran says nothing about the camera now.
+    if (mounted && _error != null) await _checkCamera();
   }
 
   void _goToPrivacyScreen() {
@@ -497,7 +532,10 @@ class _SafeScreenHomeState extends State<SafeScreenHome>
         InkWell(
           onTap: () {
             setState(() => _showSettings = !_showSettings);
-            if (_showSettings) _refreshAutostart();
+            if (_showSettings) {
+              _refreshAutostart();
+              _refreshCameras();
+            }
           },
           hoverColor: C.paperSunken,
           child: Padding(
@@ -518,6 +556,8 @@ class _SafeScreenHomeState extends State<SafeScreenHome>
         if (_showSettings) ...[
           const Rule(faint: true),
           const SizedBox(height: S.x4),
+          if (_cameras.length > 1 || _preferredCamera != null)
+            ..._buildCameraPicker(),
           Row(
             children: [
               Expanded(
@@ -697,6 +737,69 @@ class _SafeScreenHomeState extends State<SafeScreenHome>
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      Text('STOP BUTTON LOCKS WINDOWS', style: T.label),
+                      const SizedBox(height: 2),
+                      Text(
+                        'On the black screen, Stop protection locks the PC '
+                        'first. Anyone facing the camera can still reveal '
+                        'the screen.',
+                        style: T.body.copyWith(fontSize: 11),
+                      ),
+                    ],
+                  ),
+                ),
+                Switch(
+                  value: _stopLocksWindows,
+                  activeColor: C.signal,
+                  inactiveThumbColor: C.inkMuted,
+                  inactiveTrackColor: C.ruleFaint,
+                  onChanged: (bool v) {
+                    setState(() => _stopLocksWindows = v);
+                    SettingsService.instance.setStopLocksWindows(v);
+                  },
+                ),
+              ],
+            ),
+            const SizedBox(height: S.x3),
+            const Rule(faint: true),
+            const SizedBox(height: S.x3),
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('HIDE-NOW SHORTCUT', style: T.label),
+                      const SizedBox(height: 2),
+                      Text(
+                        '${HideHotkey.label} blacks out the screen at once '
+                        'while protecting or paused. Press it again to undo.',
+                        style: T.body.copyWith(fontSize: 11),
+                      ),
+                    ],
+                  ),
+                ),
+                Switch(
+                  value: _hideHotkey,
+                  activeColor: C.signal,
+                  inactiveThumbColor: C.inkMuted,
+                  inactiveTrackColor: C.ruleFaint,
+                  onChanged: (bool v) {
+                    setState(() => _hideHotkey = v);
+                    SettingsService.instance.setHideHotkey(v);
+                  },
+                ),
+              ],
+            ),
+            const SizedBox(height: S.x3),
+            const Rule(faint: true),
+            const SizedBox(height: S.x3),
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
                       Text('START WITH WINDOWS', style: T.label),
                       const SizedBox(height: 2),
                       Text(
@@ -735,6 +838,61 @@ class _SafeScreenHomeState extends State<SafeScreenHome>
         ],
       ],
     );
+  }
+
+  List<Widget> _buildCameraPicker() {
+    const String automatic = '';
+    final List<CameraOption> options = _cameraOptions;
+    final List<String> labels = cameraLabels(options);
+    final String? wanted = _preferredCamera;
+    final int? found = findPreferredCamera(options, wanted);
+    return [
+      Text('CAMERA', style: T.label),
+      DropdownButton<String>(
+        isExpanded: true,
+        value:
+            wanted == null
+                ? automatic
+                : (found == null ? wanted : _cameras[found].name),
+        dropdownColor: C.paper,
+        style: T.body,
+        items: [
+          DropdownMenuItem<String>(
+            value: automatic,
+            child: Text('Automatic', overflow: TextOverflow.ellipsis),
+          ),
+          for (int i = 0; i < options.length; i++)
+            DropdownMenuItem<String>(
+              value: _cameras[i].name,
+              child: Text(labels[i], overflow: TextOverflow.ellipsis),
+            ),
+          if (wanted != null && found == null)
+            DropdownMenuItem<String>(
+              value: wanted,
+              child: Text(
+                '${parseCameraName(wanted).display} (not connected)',
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+        ],
+        onChanged: (String? v) {
+          if (v == null) return;
+          setState(() {
+            _preferredCamera = v == automatic ? null : v;
+            _useCameras(_cameras);
+          });
+          SettingsService.instance.setPreferredCamera(_preferredCamera);
+        },
+      ),
+      Text(
+        'Pick the one that faces you while you work. If it is not connected, '
+        'another is used.',
+        style: T.body.copyWith(fontSize: 11),
+      ),
+      const SizedBox(height: S.x4),
+      const Rule(faint: true),
+      const SizedBox(height: S.x4),
+    ];
   }
 
   String _sensitivityLabel(double v) {

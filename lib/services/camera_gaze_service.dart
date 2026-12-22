@@ -27,11 +27,15 @@ import 'secure_frame_store.dart';
 class CameraGazeService {
   CameraGazeService({
     required this.gazeDetector,
+    this.preferredCamera,
     this.onGazeStateChanged,
     this.onError,
   });
 
   final GazeDetectorService gazeDetector;
+
+  /// The camera the user picked, or null to choose automatically.
+  final String? preferredCamera;
 
   /// Fired only when the protected/visible state actually flips.
   final VoidCallback? onGazeStateChanged;
@@ -240,6 +244,7 @@ class CameraGazeService {
           ),
         )
         .toList(),
+    preferred: preferredCamera,
   );
 
   // ── Capture ───────────────────────────────────────────────────────────────

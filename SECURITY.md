@@ -119,7 +119,14 @@ normal sitting distance, not for the whole room.
 Pausing from the tray turns the camera off and leaves the screen unprotected
 until the time is up. If another program still holds the camera at that point,
 SafeScreen cannot protect: it brings its window up to say so, and tries again
-every 15 seconds.
+every 15 seconds. The same happens if the camera cannot be opened at sign-in.
+The tray icon's tooltip and menu say whether the screen is being protected.
+
+### Hiding by hand
+
+`Ctrl`+`Alt`+`H` keeps the screen black whatever the camera sees, until it is
+pressed again. It is a quick cover, not a lock: anyone who knows the shortcut can
+undo it. It works only while SafeScreen is protecting or paused.
 
 ### Locking Windows when away
 
@@ -135,6 +142,19 @@ for `Win`+`L`:
 - If the camera cannot see, for example while it is disconnected, the wait
   starts again. The screen stays black, but Windows is not locked.
 - After locking once, it does not lock again until it has seen a face.
+
+### Making the Stop button lock Windows
+
+With **Stop button locks Windows** on, pressing Stop on the black screen, or
+`Alt`+`F4`, locks the Windows session, and protection stops once the lock screen
+is up. It is off by default, and it closes only that one way past:
+
+- **SafeScreen does not know whose face it is.** Someone else who sits down and
+  faces the camera still reveals the screen. Only locking Windows prevents that.
+- Someone at the keyboard can still end SafeScreen from Task Manager, or from
+  the tray if the taskbar is visible.
+- If Windows refuses to lock, the button goes back to simply stopping, because a
+  failed camera would otherwise leave no way past the black screen.
 
 ### Ignoring people who are turned away is a trade-off
 

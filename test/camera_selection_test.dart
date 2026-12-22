@@ -77,6 +77,71 @@ void main() {
     });
   });
 
+  group('a camera picked by the user', () {
+    const String brio = r'BRIO <\\?\usb#1\global>';
+    CameraOption cam(String raw, {bool front = false}) =>
+        CameraOption.fromRaw(raw, isFront: front);
+    final CameraOption builtIn = cam(
+      r'Built-in <\\?\usb#0\global>',
+      front: true,
+    );
+
+    test('wins over the automatic choice', () {
+      final CameraChoice? c = chooseCamera(<CameraOption>[
+        builtIn,
+        cam(brio),
+      ], preferred: brio);
+      expect(c!.index, 1);
+    });
+
+    test('falls back to the automatic choice when unplugged', () {
+      final CameraChoice? c = chooseCamera(<CameraOption>[
+        builtIn,
+      ], preferred: brio);
+      expect(c!.index, 0);
+    });
+
+    test('is still found after moving to another USB port', () {
+      expect(
+        findPreferredCamera(<CameraOption>[
+          builtIn,
+          cam(r'BRIO <\\?\usb#9\global>'),
+        ], brio),
+        1,
+      );
+    });
+
+    test('is told apart from an identical one by its device path', () {
+      expect(
+        findPreferredCamera(<CameraOption>[
+          cam(r'BRIO <\\?\usb#9\global>'),
+          cam(brio),
+        ], brio),
+        1,
+      );
+    });
+
+    test('is still flagged when it is a virtual camera', () {
+      const String obs = r'OBS Virtual Camera <\\?\root#obs>';
+      final CameraChoice? c = chooseCamera(<CameraOption>[
+        builtIn,
+        cam(obs),
+      ], preferred: obs);
+      expect(c!.isVirtual, isTrue);
+    });
+
+    test('identical models are numbered in the list', () {
+      expect(
+        cameraLabels(<CameraOption>[
+          cam(brio),
+          builtIn,
+          cam(r'BRIO <\\?\usb#9\global>'),
+        ]),
+        <String>['BRIO', 'Built-in', 'BRIO (2)'],
+      );
+    });
+  });
+
   group('looksLikeVirtualCamera', () {
     test('recognises the common effects and virtual camera software', () {
       for (final String name in <String>[

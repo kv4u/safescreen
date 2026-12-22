@@ -55,6 +55,7 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
     );
     _cameraGazeService = CameraGazeService(
       gazeDetector: _gazeDetector,
+      preferredCamera: settings.preferredCamera,
       onGazeStateChanged: () {
         if (mounted) setState(() {});
       },
