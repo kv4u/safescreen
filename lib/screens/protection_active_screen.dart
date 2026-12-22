@@ -18,6 +18,7 @@ import '../services/camera_gaze_service.dart';
 import '../services/display_geometry.dart';
 import '../services/gaze_detector_service.dart';
 import '../services/head_pose_estimator.dart';
+import '../services/pause_controller.dart';
 import '../services/session_lock.dart';
 import '../services/settings_service.dart';
 import '../theme/tokens.dart';
@@ -38,6 +39,21 @@ class _ProtectionActiveScreenState extends State<ProtectionActiveScreen>
 
   /// Windows refused to lock. Said on screen, since the user is relying on it.
   bool _lockFailed = false;
+
+  final PauseController _pause = PauseController.instance;
+
+  /// Whether the camera has been released for a pause. Follows [_pause],
+  /// which can change from the tray at any moment.
+  bool _paused = false;
+
+  /// Serialises opening and closing the camera, so a quick pause and resume
+  /// cannot leave it on during a pause or off afterwards.
+  Future<void> _cameraOp = Future<void>.value();
+
+  /// Set when the camera could not be reopened after a pause, usually because
+  /// a call is still using it. Protection retries by itself until it can.
+  Timer? _resumeRetry;
+  static const Duration _resumeRetryDelay = Duration(seconds: 15);
 
   bool _isStarting = true;
   String? _error;
@@ -83,7 +99,7 @@ class _ProtectionActiveScreenState extends State<ProtectionActiveScreen>
       gazeDetector: _gazeDetector,
       onGazeStateChanged: _onGazeChanged,
       onError: (msg) {
-        if (!mounted) return;
+        if (!mounted || _paused) return;
         setState(() {
           _isStarting = false;
           _error = msg;
@@ -101,6 +117,8 @@ class _ProtectionActiveScreenState extends State<ProtectionActiveScreen>
       windowManager.addListener(this);
       _initWindowsMode();
     }
+    _pause.setProtecting(true);
+    _pause.addListener(_onPauseChanged);
     _startCamera();
     _watchdog = Timer.periodic(
       const Duration(milliseconds: 500),
@@ -112,6 +130,9 @@ class _ProtectionActiveScreenState extends State<ProtectionActiveScreen>
   void dispose() {
     _watchdog?.cancel();
     _windowDebounce?.cancel();
+    _resumeRetry?.cancel();
+    _pause.removeListener(_onPauseChanged);
+    _pause.setProtecting(false);
     if (Platform.isWindows) {
       windowManager.removeListener(this);
       _restoreWindowSize();
@@ -122,6 +143,11 @@ class _ProtectionActiveScreenState extends State<ProtectionActiveScreen>
 
   void _checkForStateDrift() {
     if (!mounted) return;
+    if (_paused) {
+      _pause.checkExpiry();
+      if (_paused) setState(() {}); // Keep the time left live.
+      return;
+    }
     final Presence presence = _gazeDetector.presence;
     if (presence == Presence.present) _lockFailed = false;
     if (_absenceLock.update(presence, DateTime.now())) {
@@ -160,7 +186,10 @@ class _ProtectionActiveScreenState extends State<ProtectionActiveScreen>
   /// Escalating those to a fullscreen, always-on-top, self-refocusing window
   /// leaves the user with an error message they cannot alt-tab away from.
   bool get _blackoutWanted =>
-      !_isStarting && _error == null && !_gazeDetector.isScreenVisible;
+      !_paused &&
+      !_isStarting &&
+      _error == null &&
+      !_gazeDetector.isScreenVisible;
 
   /// If the blackout loses focus while the screen is meant to be protected,
   /// put it back on top. Otherwise alt-tab or a notification toast would
@@ -299,19 +328,75 @@ class _ProtectionActiveScreenState extends State<ProtectionActiveScreen>
 
   // ── Camera ────────────────────────────────────────────────────────────────
 
-  Future<void> _startCamera() async {
+  /// Chains work onto [_cameraOp] so the camera is never opened and closed at
+  /// the same time.
+  Future<void> _enqueueCameraOp(Future<void> Function() op) =>
+      _cameraOp = _cameraOp.then((_) => op()).catchError((Object e) {
+        debugPrint('SafeScreen camera op failed: $e');
+      });
+
+  void _onPauseChanged() {
+    if (!mounted || _pause.isPaused == _paused) return;
+    _resumeRetry?.cancel();
+    if (_pause.isPaused) {
+      setState(() {
+        _paused = true;
+        _isStarting = false;
+        _error = null;
+      });
+      _applyWindowMode(); // Takes the blackout down if it is up.
+      _enqueueWindowOp(() => windowManager.setAlwaysOnTop(false));
+      _enqueueCameraOp(_cameraGazeService.stop);
+    } else {
+      setState(() => _paused = false);
+      _enqueueWindowOp(() => windowManager.setAlwaysOnTop(true));
+      _resumeAfterPause();
+    }
+  }
+
+  /// Reopens the camera once a pause ends. If it is still in use, brings the
+  /// panel up once to say the screen is not protected, then keeps trying
+  /// without interrupting again.
+  Future<void> _resumeAfterPause({bool announce = true}) async {
+    await _startCamera();
+    if (!mounted || _paused || _error == null) return;
+    if (announce) _enqueueWindowOp(() => windowManager.show());
+    _resumeRetry = Timer(
+      _resumeRetryDelay,
+      () => _resumeAfterPause(announce: false),
+    );
+  }
+
+  Future<void> _startCamera() {
+    _resumeRetry?.cancel();
     setState(() {
       _isStarting = true;
       _error = null;
     });
+    return _enqueueCameraOp(_openCamera);
+  }
+
+  Future<void> _openCamera() async {
+    if (!mounted || _paused) return;
     try {
+      // Start clean: no half-open camera from a failed attempt, and no reading
+      // from before a pause.
+      await _cameraGazeService.stop();
+      _gazeDetector.reset();
+      if (!mounted || _paused) return;
       await _cameraGazeService.start();
-      if (!mounted) return;
+      if (!mounted) {
+        // Protection was stopped while the camera was still opening.
+        await _cameraGazeService.stop();
+        return;
+      }
+      // Paused while opening: the pause has queued its own stop.
+      if (_paused) return;
       setState(() => _isStarting = false);
       _lastNotifiedVisible = _gazeDetector.isScreenVisible;
       if (Platform.isWindows) _applyWindowMode();
     } catch (e) {
-      if (mounted) {
+      if (mounted && !_paused) {
         setState(() {
           _isStarting = false;
           _error = e.toString();
@@ -345,13 +430,15 @@ class _ProtectionActiveScreenState extends State<ProtectionActiveScreen>
               if (Platform.isWindows)
                 TitleStrip(
                   title:
-                      _isStarting
+                      _paused
+                          ? 'Paused'
+                          : _isStarting
                           ? 'Starting'
                           : (_error != null
                               ? 'Camera error'
                               : 'Protection active'),
                   statusColor:
-                      _isStarting
+                      _paused || _isStarting
                           ? C.inkMuted
                           : (_error != null
                               ? C.signal
@@ -377,6 +464,7 @@ class _ProtectionActiveScreenState extends State<ProtectionActiveScreen>
   }
 
   Widget _buildBody(bool isVisible) {
+    if (_paused) return _buildPaused();
     if (_isStarting) return _buildStarting();
     if (_error != null) return _buildErrorState();
     return _buildStatus(isVisible);
@@ -402,6 +490,44 @@ class _ProtectionActiveScreenState extends State<ProtectionActiveScreen>
     );
   }
 
+  Widget _buildPaused() {
+    final DateTime? endsAt = _pause.endsAt;
+    final int minutes =
+        endsAt == null
+            ? 0
+            : (endsAt.difference(DateTime.now()).inSeconds / 60).ceil();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('STATUS', style: T.label.copyWith(color: C.signal)),
+        const SizedBox(height: S.x2),
+        Text('Paused', style: T.state.copyWith(color: C.signal)),
+        const SizedBox(height: S.x5),
+        const Rule(),
+        const SizedBox(height: S.x4),
+        Text(
+          'Your screen is not protected, and SafeScreen has released the '
+          'camera. Protection starts again in $minutes min.',
+          style: T.body,
+        ),
+        const SizedBox(height: S.x6),
+        PanelButton(
+          label: 'Resume protection',
+          primary: true,
+          onPressed: _pause.resume,
+        ),
+        const SizedBox(height: S.x2),
+        PanelButton(
+          label: 'Minimise to tray',
+          icon: Icons.remove,
+          onPressed: () => windowManager.hide(),
+        ),
+        const SizedBox(height: S.x2),
+        PanelButton(label: 'Stop protection', onPressed: _stopProtection),
+      ],
+    );
+  }
+
   Widget _buildErrorState() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -413,6 +539,15 @@ class _ProtectionActiveScreenState extends State<ProtectionActiveScreen>
         const Rule(),
         const SizedBox(height: S.x4),
         Text(_error!, style: T.body),
+        if (_resumeRetry?.isActive ?? false) ...[
+          const SizedBox(height: S.x3),
+          Text(
+            'Your screen is not protected. The pause is over but the camera '
+            'could not be opened. Trying again every '
+            '${_resumeRetryDelay.inSeconds} seconds.',
+            style: T.body,
+          ),
+        ],
         const SizedBox(height: S.x6),
         PanelButton(label: 'Retry', primary: true, onPressed: _startCamera),
         const SizedBox(height: S.x2),

@@ -54,7 +54,9 @@ goes black until you are the only one looking at it again.
   SafeScreen's own Media Foundation path.
 - **Fails closed.** Camera unplugged, detector wedged, frames stopped arriving?
   The screen protects itself. It never stays exposed because something broke.
-- **Tray-resident.** Minimises out of the way and keeps working.
+- **Tray-resident.** Minimises out of the way and keeps working. Right-click
+  the icon to pause for 15 minutes or an hour, which frees the camera for a
+  call. Protection starts again by itself.
 - **No network. No telemetry. No account.** Nothing leaves your machine.
 
 <p align="center">

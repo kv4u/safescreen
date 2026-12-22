@@ -11,6 +11,7 @@ import 'screens/protection_active_screen.dart';
 import 'services/app_exit.dart';
 import 'services/autostart.dart';
 import 'services/camera_selection.dart';
+import 'services/pause_controller.dart';
 import 'services/settings_service.dart';
 import 'theme/tokens.dart';
 
@@ -163,6 +164,7 @@ class _SafeScreenHomeState extends State<SafeScreenHome>
     _checkCamera();
     if (Platform.isWindows) {
       tray.trayManager.addListener(this);
+      PauseController.instance.addListener(_updateTray);
       _initWindowsTray();
     }
   }
@@ -171,6 +173,7 @@ class _SafeScreenHomeState extends State<SafeScreenHome>
   void dispose() {
     if (Platform.isWindows) {
       tray.trayManager.removeListener(this);
+      PauseController.instance.removeListener(_updateTray);
       tray.trayManager.destroy();
     }
     super.dispose();
@@ -190,19 +193,38 @@ class _SafeScreenHomeState extends State<SafeScreenHome>
         ),
       );
       await tray.trayManager.setIcon(icoPath);
-      await tray.trayManager.setToolTip('SafeScreen');
+      await _updateTray();
+    } catch (e) {
+      debugPrint('Tray init: $e');
+    }
+  }
+
+  /// Offers pausing only while there is something to pause.
+  Future<void> _updateTray() async {
+    final PauseController pause = PauseController.instance;
+    try {
+      await tray.trayManager.setToolTip(
+        pause.isPaused ? 'SafeScreen (paused)' : 'SafeScreen',
+      );
       await tray.trayManager.setContextMenu(
         tray.Menu(
           items: [
             tray.MenuItem(key: 'show', label: 'Show SafeScreen'),
             tray.MenuItem(key: 'hide', label: 'Hide to tray'),
             tray.MenuItem.separator(),
+            if (pause.isPaused)
+              tray.MenuItem(key: 'resume', label: 'Resume protection')
+            else if (pause.isProtecting) ...[
+              tray.MenuItem(key: 'pause15', label: 'Pause for 15 minutes'),
+              tray.MenuItem(key: 'pause60', label: 'Pause for 1 hour'),
+            ],
+            if (pause.isProtecting) tray.MenuItem.separator(),
             tray.MenuItem(key: 'exit', label: 'Exit SafeScreen'),
           ],
         ),
       );
     } catch (e) {
-      debugPrint('Tray init: $e');
+      debugPrint('Tray update: $e');
     }
   }
 
@@ -228,6 +250,12 @@ class _SafeScreenHomeState extends State<SafeScreenHome>
         windowManager.focus();
       case 'hide':
         windowManager.hide();
+      case 'pause15':
+        PauseController.instance.pauseFor(const Duration(minutes: 15));
+      case 'pause60':
+        PauseController.instance.pauseFor(const Duration(hours: 1));
+      case 'resume':
+        PauseController.instance.resume();
       case 'exit':
         exitSafeScreen();
     }

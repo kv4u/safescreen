@@ -114,6 +114,13 @@ still be missed, and **this fails silently:** the panel goes on reading
 and lighting. Treat shoulder-surfer detection as cover for people behind you at
 normal sitting distance, not for the whole room.
 
+### Pausing
+
+Pausing from the tray turns the camera off and leaves the screen unprotected
+until the time is up. If another program still holds the camera at that point,
+SafeScreen cannot protect: it brings its window up to say so, and tries again
+every 15 seconds.
+
 ### Locking Windows when away
 
 <a id="lock-when-away"></a>Anyone can press **Stop protection** on the black

@@ -6,6 +6,18 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Pause from the tray.** Right-click the tray icon to pause for 15 minutes or
+  an hour. The camera is released so a call can use it, and protection starts
+  again by itself. If the camera is still busy by then, SafeScreen says so and
+  keeps trying.
+
+### Fixed
+
+- Stopping protection while the camera was still opening could leave the camera
+  on.
+
 ## [1.1.0] — 2026-12-21
 
 ### Added
