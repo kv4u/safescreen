@@ -4,6 +4,7 @@
 
 #include "flutter/generated_plugin_registrant.h"
 #include "mf_camera.h"
+#include "single_instance.h"
 
 FlutterWindow::FlutterWindow(const flutter::DartProject& project)
     : project_(project) {}
@@ -61,6 +62,11 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
   // Frame replies from the capture thread, delivered here so they are sent on
   // the platform thread as Flutter requires.
   if (HandleMfCameraMessage(message)) {
+    return 0;
+  }
+
+  // Another copy was launched and asked this one to come forward.
+  if (HandleSingleInstanceMessage(hwnd, message)) {
     return 0;
   }
 

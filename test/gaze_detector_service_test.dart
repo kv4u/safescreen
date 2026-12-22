@@ -201,6 +201,76 @@ void main() {
       expect(d.isScreenVisible, isTrue);
     });
 
+    test('looking away still protects with two faces when disabled', () {
+      final GazeDetectorService d = GazeDetectorService(
+        detectShoulderSurfers: false,
+      );
+      reveal(d);
+      d.observe(const GazeSample(faceCount: 2, yawDeg: 60));
+
+      expect(d.isScreenVisible, isFalse);
+      expect(d.reason, ProtectionReason.lookedAway);
+    });
+
+    test('two faces with no head pose never reveal, even when disabled', () {
+      final GazeDetectorService d = GazeDetectorService(
+        detectShoulderSurfers: false,
+      );
+      for (int i = 0; i < 10; i++) {
+        d.observe(const GazeSample(faceCount: 2));
+      }
+
+      expect(d.isScreenVisible, isFalse);
+    });
+
+    group('ignoring people turned away', () {
+      GazeDetectorService build() =>
+          GazeDetectorService(ignoreOnlookersFacingAway: true);
+
+      test('leaves the screen visible for one', () {
+        final GazeDetectorService d = build();
+        reveal(d);
+        d.observe(
+          const GazeSample(faceCount: 2, yawDeg: 0, onlookerFacing: false),
+        );
+        expect(d.isScreenVisible, isTrue);
+      });
+
+      test('protects when one faces the screen', () {
+        final GazeDetectorService d = build();
+        reveal(d);
+        d.observe(
+          const GazeSample(faceCount: 2, yawDeg: 0, onlookerFacing: true),
+        );
+        expect(d.reason, ProtectionReason.multipleFaces);
+      });
+
+      test('protects when their direction was not measured', () {
+        final GazeDetectorService d = build();
+        reveal(d);
+        d.observe(const GazeSample(faceCount: 2, yawDeg: 0));
+        expect(d.reason, ProtectionReason.multipleFaces);
+      });
+
+      test('still protects when the user looks away', () {
+        final GazeDetectorService d = build();
+        reveal(d);
+        d.observe(
+          const GazeSample(faceCount: 2, yawDeg: 60, onlookerFacing: false),
+        );
+        expect(d.reason, ProtectionReason.lookedAway);
+      });
+
+      test('is off by default', () {
+        final GazeDetectorService d = GazeDetectorService();
+        reveal(d);
+        d.observe(
+          const GazeSample(faceCount: 2, yawDeg: 0, onlookerFacing: false),
+        );
+        expect(d.isScreenVisible, isFalse);
+      });
+    });
+
     test('the setting can be toggled at runtime', () {
       final GazeDetectorService d = GazeDetectorService(
         detectShoulderSurfers: false,

@@ -13,6 +13,7 @@ class SettingsService {
 
   static const String _kSensitivity = 'sensitivity';
   static const String _kShoulderSurfer = 'detect_shoulder_surfers';
+  static const String _kIgnoreFacingAway = 'ignore_onlookers_facing_away';
   static const String _kShowPreview = 'show_camera_preview';
 
   SharedPreferences? _prefs;
@@ -22,6 +23,10 @@ class SettingsService {
 
   /// Protect the screen when a second face appears.
   bool detectShoulderSurfers = true;
+
+  /// Let someone else be in view as long as they are clearly turned away.
+  /// Off by default: any second face protects.
+  bool ignoreOnlookersFacingAway = false;
 
   /// Show the live camera image in the status console.
   ///
@@ -41,6 +46,8 @@ class SettingsService {
       );
       detectShoulderSurfers =
           prefs.getBool(_kShoulderSurfer) ?? detectShoulderSurfers;
+      ignoreOnlookersFacingAway =
+          prefs.getBool(_kIgnoreFacingAway) ?? ignoreOnlookersFacingAway;
       showCameraPreview = prefs.getBool(_kShowPreview) ?? showCameraPreview;
     } catch (e) {
       // Settings are a convenience; defaults are safe, so a failure here must
@@ -64,6 +71,15 @@ class SettingsService {
       await _prefs?.setBool(_kShoulderSurfer, value);
     } catch (e) {
       debugPrint('SafeScreen: could not save shoulder-surfer setting: $e');
+    }
+  }
+
+  Future<void> setIgnoreOnlookersFacingAway(bool value) async {
+    ignoreOnlookersFacingAway = value;
+    try {
+      await _prefs?.setBool(_kIgnoreFacingAway, value);
+    } catch (e) {
+      debugPrint('SafeScreen: could not save onlooker setting: $e');
     }
   }
 

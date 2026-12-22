@@ -142,6 +142,7 @@ Flickering to "visible" is a privacy failure. They are not weighted equally.
 |---|---|---|
 | Sensitivity | Strict | Angular tolerance (±40° lenient → ±15° strict) and how many frames each transition needs |
 | Shoulder-surfer detection | On | Protect when a second face is detected |
+| Only if facing the screen | Off | Ignore a second person who is clearly turned away. If that cannot be judged, the screen still protects |
 | Camera preview | On | Show the live image in the status console. Detection is unaffected |
 | Start with Windows | Off | Launch into the tray at sign-in and begin protecting straight away |
 

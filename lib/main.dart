@@ -129,6 +129,8 @@ class _SafeScreenHomeState extends State<SafeScreenHome>
   double _sensitivity = SettingsService.instance.sensitivity;
   bool _detectShoulderSurfers = SettingsService.instance.detectShoulderSurfers;
 
+  bool _ignoreFacingAway = SettingsService.instance.ignoreOnlookersFacingAway;
+
   /// Name of the camera that will be used, shown in the spec table so the user
   /// can see which device this is about before granting it their face.
   String? _cameraName;
@@ -554,6 +556,37 @@ class _SafeScreenHomeState extends State<SafeScreenHome>
               ),
             ],
           ),
+          if (_detectShoulderSurfers) ...[
+            const SizedBox(height: S.x3),
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('ONLY IF FACING THE SCREEN', style: T.label),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Ignore a second person who is clearly turned away. '
+                        'If that cannot be judged, the screen still protects.',
+                        style: T.body.copyWith(fontSize: 11),
+                      ),
+                    ],
+                  ),
+                ),
+                Switch(
+                  value: _ignoreFacingAway,
+                  activeColor: C.signal,
+                  inactiveThumbColor: C.inkMuted,
+                  inactiveTrackColor: C.ruleFaint,
+                  onChanged: (bool v) {
+                    setState(() => _ignoreFacingAway = v);
+                    SettingsService.instance.setIgnoreOnlookersFacingAway(v);
+                  },
+                ),
+              ],
+            ),
+          ],
           const SizedBox(height: S.x3),
           const Rule(faint: true),
           const SizedBox(height: S.x3),

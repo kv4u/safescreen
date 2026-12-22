@@ -51,6 +51,7 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
     _gazeDetector = GazeDetectorService(
       sensitivity: settings.sensitivity,
       detectShoulderSurfers: settings.detectShoulderSurfers,
+      ignoreOnlookersFacingAway: settings.ignoreOnlookersFacingAway,
     );
     _cameraGazeService = CameraGazeService(
       gazeDetector: _gazeDetector,
@@ -315,7 +316,9 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
               ),
               const SizedBox(height: 8),
               Text(
-                _gazeDetector.reason.message,
+                _cameraGazeService.isReconnecting
+                    ? 'Camera lost, reconnecting'
+                    : _gazeDetector.reason.message,
                 style: TextStyle(
                   color: Colors.white.withValues(alpha: 0.4),
                   fontSize: 14,

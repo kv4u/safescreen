@@ -67,6 +67,7 @@ class _ProtectionActiveScreenState extends State<ProtectionActiveScreen>
     _gazeDetector = GazeDetectorService(
       sensitivity: settings.sensitivity,
       detectShoulderSurfers: settings.detectShoulderSurfers,
+      ignoreOnlookersFacingAway: settings.ignoreOnlookersFacingAway,
     );
     _cameraGazeService = CameraGazeService(
       gazeDetector: _gazeDetector,
@@ -438,7 +439,7 @@ class _ProtectionActiveScreenState extends State<ProtectionActiveScreen>
           style: T.state.copyWith(color: tone),
         ),
         const SizedBox(height: S.x1),
-        Text(_gazeDetector.reason.message, style: T.body),
+        Text(_statusMessage, style: T.body),
 
         const SizedBox(height: S.x4),
         SegmentMeter(
@@ -560,8 +561,14 @@ class _ProtectionActiveScreenState extends State<ProtectionActiveScreen>
     final CameraEffects effects = _cameraGazeService.effects;
     if (effects.backgroundBlur == true) return 'Limited — blur on';
     if (effects.autoFraming == true) return 'Limited — framing on';
+    if (_gazeDetector.ignoreOnlookersFacingAway) return 'Facing screen only';
     return 'Watching';
   }
+
+  String get _statusMessage =>
+      _cameraGazeService.isReconnecting
+          ? 'Camera lost, reconnecting'
+          : _gazeDetector.reason.message;
 
   String get _captureModeLabel {
     if (_cameraGazeService.isInMemoryCapture) {
@@ -617,7 +624,7 @@ class _ProtectionActiveScreenState extends State<ProtectionActiveScreen>
               ),
               const SizedBox(height: S.x3),
               Text(
-                _gazeDetector.reason.message.toUpperCase(),
+                _statusMessage.toUpperCase(),
                 textAlign: TextAlign.center,
                 style: T.label.copyWith(color: C.signal, fontSize: 12),
               ),

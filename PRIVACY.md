@@ -39,10 +39,11 @@ Full detail in [SECURITY.md](SECURITY.md#how-camera-frames-are-handled).
 
 ## What is stored
 
-Three settings, via `shared_preferences`, in your local app data:
+Four settings, via `shared_preferences`, in your local app data:
 
 - `sensitivity` — a number between 0 and 1
 - `detect_shoulder_surfers` — a boolean
+- `ignore_onlookers_facing_away` — a boolean
 - `show_camera_preview` — a boolean
 
 And, **only if you turn on Start with Windows**, one registry value:

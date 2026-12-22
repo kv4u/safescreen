@@ -6,6 +6,25 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **Look-away detection no longer stops when two faces are in view and
+  shoulder-surfer detection is off.** The user's head position was skipped
+  whenever a second face appeared, so with that setting off the screen stayed
+  visible however far they turned. The largest face is now always tracked, and
+  if it cannot be read the screen protects.
+- **A lost camera is reopened.** After sleep, unplugging, or another program
+  taking the webcam, the screen stayed black until protection was stopped by
+  hand. SafeScreen now keeps trying to reconnect, and stays protected meanwhile.
+- **Only one copy runs.** Launching SafeScreen again brings the running one
+  forward instead of starting a second that competes for the camera.
+
+### Added
+
+- **Only if facing the screen.** An optional setting that ignores a second
+  person who is clearly turned away. Off by default, and a face whose direction
+  cannot be judged still protects.
+
 ## [1.0.5] — 2026-12-15
 
 ### Changed

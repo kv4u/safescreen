@@ -113,6 +113,14 @@ still be missed, and **this fails silently:** the panel goes on reading
 and lighting. Treat shoulder-surfer detection as cover for people behind you at
 normal sitting distance, not for the whole room.
 
+### Ignoring people who are turned away is a trade-off
+
+With **Only if facing the screen** on, a second person whose head is turned more
+than 35° from the camera does not trigger protection. That is an estimate from a
+few points on what may be a small face, and it follows the head, not the eyes:
+someone facing away can still glance sideways at your screen. A face too small
+or unclear to judge still protects. The setting is off by default.
+
 ### Camera effects can silently defeat shoulder-surfer detection
 
 <a id="camera-effects"></a>Anything that processes the video before SafeScreen

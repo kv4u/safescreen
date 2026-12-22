@@ -66,6 +66,7 @@ extension ProtectionReasonMessage on ProtectionReason {
 class GazeSample {
   const GazeSample({
     required this.faceCount,
+    this.onlookerFacing,
     this.yawDeg,
     this.pitchDeg,
     this.pitchDeviation,
@@ -77,6 +78,7 @@ class GazeSample {
   /// A frame in which the detector ran successfully and saw nobody.
   const GazeSample.noFace()
     : faceCount = 0,
+      onlookerFacing = null,
       yawDeg = null,
       pitchDeg = null,
       pitchDeviation = null,
@@ -86,6 +88,10 @@ class GazeSample {
 
   /// How many faces the detector found.
   final int faceCount;
+
+  /// Whether anyone other than the user may be facing the screen. Null when
+  /// not measured, which counts as facing it.
+  final bool? onlookerFacing;
 
   /// Horizontal head rotation in degrees; 0 = facing the camera.
   final double? yawDeg;
@@ -109,6 +115,7 @@ class GazeDetectorService {
   GazeDetectorService({
     double sensitivity = 0.5,
     this.detectShoulderSurfers = true,
+    this.ignoreOnlookersFacingAway = false,
     this.staleAfter = const Duration(seconds: 3),
   }) {
     _applySensitivity(sensitivity.clamp(0.0, 1.0));
@@ -116,6 +123,10 @@ class GazeDetectorService {
 
   /// When true, a second face in frame protects the screen.
   bool detectShoulderSurfers;
+
+  /// When true, a second face protects the screen unless it is measured to be
+  /// turned away.
+  bool ignoreOnlookersFacingAway;
 
   /// How long a sample stays trustworthy. Past this the screen re-protects,
   /// so a wedged capture loop cannot leave the screen exposed indefinitely.
@@ -246,10 +257,16 @@ class GazeDetectorService {
   ProtectionReason? _evaluate(GazeSample s) {
     if (s.faceCount <= 0) return ProtectionReason.noFace;
     if (detectShoulderSurfers && s.faceCount > 1) {
-      return ProtectionReason.multipleFaces;
+      final bool turnedAway =
+          ignoreOnlookersFacingAway && s.onlookerFacing == false;
+      if (!turnedAway) return ProtectionReason.multipleFaces;
     }
 
     final double? yaw = s.yawDeg;
+    // Other people being allowed in view says nothing about the user. Without
+    // a reading of the user's own head there is no evidence of attention, and
+    // skipping the checks below would leave the screen exposed.
+    if (s.faceCount > 1 && yaw == null) return ProtectionReason.detectorError;
     if (yaw != null && (!yaw.isFinite || yaw.abs() > _maxYawDeg)) {
       return ProtectionReason.lookedAway;
     }

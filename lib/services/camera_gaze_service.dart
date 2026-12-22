@@ -15,11 +15,13 @@ import 'package:flutter/foundation.dart';
 import 'package:face_detection_tflite/face_detection_tflite.dart' as tflite;
 
 import 'camera_effects.dart';
+import 'camera_recovery.dart';
 import 'camera_selection.dart';
 import 'face_merge.dart';
 import 'gaze_detector_service.dart';
 import 'head_pose_estimator.dart';
 import 'native_camera.dart';
+import 'onlooker.dart';
 import 'secure_frame_store.dart';
 
 class CameraGazeService {
@@ -44,11 +46,21 @@ class CameraGazeService {
 
   /// A second, longer-range detector used only to notice people farther back.
   /// The close-range model above misses a face that is a small part of the
-  /// picture; this one found it in testing. It never supplies head pose.
+  /// picture; this one found it in testing. It never supplies the user's pose.
   tflite.FaceDetector? _wideDetector;
   final SecureFrameStore _frameStore = SecureFrameStore();
   final NativeCameraCapture _nativeCamera = NativeCameraCapture();
   final PitchBaseline _pitchBaseline = PitchBaseline();
+  final CameraRecovery _recovery = CameraRecovery();
+
+  /// True from the moment the in-memory path first opens until [stop], even
+  /// while the camera is lost. Reconnecting never switches to the disk path.
+  bool _usesNativeCamera = false;
+  bool _isReconnecting = false;
+  Future<void>? _reconnectAttempt;
+
+  /// True while a lost camera is being reopened. The screen stays protected.
+  bool get isReconnecting => _isReconnecting;
   Timer? _nextCapture;
   bool _stopping = false;
 
@@ -97,7 +109,7 @@ class CameraGazeService {
 
   /// True when frames come from the in-memory Media Foundation path and never
   /// touch the disk. False means the takePicture fallback is in use.
-  bool get isInMemoryCapture => _nativeCamera.isRunning;
+  bool get isInMemoryCapture => _usesNativeCamera;
 
   CameraEffects _effects = CameraEffects.unknown;
   DateTime? _effectsCheckedAt;
@@ -161,16 +173,7 @@ class CameraGazeService {
     // replacement before any frame reaches us, which erases the very person
     // shoulder-surfer detection exists to catch — silently. See
     // camera_selection.dart.
-    final CameraChoice? choice = chooseCamera(
-      cameras
-          .map(
-            (CameraDescription c) => CameraOption.fromRaw(
-              c.name,
-              isFront: c.lensDirection == CameraLensDirection.front,
-            ),
-          )
-          .toList(),
-    );
+    final CameraChoice? choice = _choose(cameras);
     if (choice == null) {
       onError?.call('No camera found on this device.');
       return;
@@ -228,6 +231,17 @@ class CameraGazeService {
     return null;
   }
 
+  CameraChoice? _choose(List<CameraDescription> cameras) => chooseCamera(
+    cameras
+        .map(
+          (CameraDescription c) => CameraOption.fromRaw(
+            c.name,
+            isFront: c.lensDirection == CameraLensDirection.front,
+          ),
+        )
+        .toList(),
+  );
+
   // ── Capture ───────────────────────────────────────────────────────────────
 
   Future<void> _startWindows(CameraDescription camera) async {
@@ -259,6 +273,8 @@ class CameraGazeService {
       deviceId: _cameraDeviceId,
       preferredName: _cameraName,
     )) {
+      _usesNativeCamera = true;
+      _recovery.frameArrived();
       _scheduleNextCapture(Duration.zero);
       return;
     }
@@ -305,6 +321,12 @@ class CameraGazeService {
         }
         bytes = await _nativeCamera.grabFrame();
         _lastFrame = keepPreviewFrame ? bytes : null;
+        if (bytes != null) {
+          _recovery.frameArrived();
+          _isReconnecting = false;
+        } else if (_recovery.frameMissed()) {
+          _isReconnecting = true;
+        }
       } else {
         final XFile file = await _controller!.takePicture();
         bytes = await _frameStore.takeAndShred(file.path);
@@ -336,8 +358,71 @@ class CameraGazeService {
       if (gazeDetector.isScreenVisible != wasVisible) {
         onGazeStateChanged?.call();
       }
-      _scheduleNextCapture(_currentInterval);
+      // A camera that has stopped delivering is reopened; otherwise carry on.
+      if (_usesNativeCamera && _recovery.shouldReconnect) {
+        _scheduleReconnect();
+      } else {
+        _scheduleNextCapture(_currentInterval);
+      }
     }
+  }
+
+  // ── Reconnecting ──────────────────────────────────────────────────────────
+
+  void _scheduleReconnect() {
+    if (_stopping) return;
+    _nextCapture?.cancel();
+    _nextCapture = Timer(_recovery.nextDelay(), () {
+      _reconnectAttempt = _reconnect();
+    });
+  }
+
+  /// Reopens a lost camera, retrying until it works or protection is stopped.
+  Future<void> _reconnect() async {
+    bool reopened = false;
+    try {
+      await _nativeCamera.stop();
+      if (_stopping) return;
+      reopened = await _reopenCamera();
+    } catch (e) {
+      debugPrint('SafeScreen: camera reconnect failed: $e');
+    }
+    if (_stopping) return;
+
+    if (reopened) {
+      _recovery.reopened();
+      _scheduleNextCapture(Duration.zero);
+    } else {
+      gazeDetector.observeError();
+      _scheduleReconnect();
+    }
+  }
+
+  Future<bool> _reopenCamera() async {
+    final List<CameraDescription> cameras = await availableCameras();
+    if (_stopping) return false;
+    final CameraChoice? choice = _choose(cameras);
+    if (choice == null) return false;
+    // With the webcam unplugged, virtual camera software may be all that is
+    // left. Wait for the real one rather than quietly swapping it.
+    if (choice.isVirtual && !_isVirtualCamera) return false;
+
+    if (!await _nativeCamera.start(
+      deviceId: choice.option.deviceId,
+      preferredName: choice.option.name,
+    )) {
+      return false;
+    }
+    if (choice.option.deviceId != _cameraDeviceId) {
+      // A different camera sees the user from a different angle.
+      _pitchBaseline.reset();
+    }
+    _cameraName = choice.option.name;
+    _cameraDeviceId = choice.option.deviceId;
+    _isVirtualCamera = choice.isVirtual;
+    _effects = CameraEffects.unknown;
+    _effectsCheckedAt = null;
+    return true;
   }
 
   Duration get _currentInterval =>
@@ -358,36 +443,36 @@ class CameraGazeService {
       return;
     }
 
-    // More than one face is itself disqualifying, so pose does not matter.
-    final int faceCount = countDistinctFaces(
-      faces.map(_boxOf).toList(),
-      wideFaces.map(_boxOf).toList(),
+    final SceneReading scene = readScene(
+      faces.map(_readingOf).toList(),
+      wideFaces.map(_readingOf).toList(),
+      frameWidth: faces.first.originalSize.width.toDouble(),
     );
-    if (faceCount > 1) {
-      gazeDetector.observe(GazeSample(faceCount: faceCount));
-      return;
-    }
 
-    final FaceKeypoints? keypoints = _keypointsOf(faces.first);
-    if (keypoints == null) {
-      // A face without usable keypoints tells us nothing about where it is
-      // looking. Treat that as blindness, not as attentiveness.
-      gazeDetector.observeError();
-      return;
-    }
-
-    final HeadPose? pose = estimateHeadPose(keypoints);
-    if (pose == null) {
-      _lastPose = null;
-      gazeDetector.observeError();
-      return;
-    }
+    final HeadPose? pose = scene.user?.pose;
     _lastPose = pose;
+    if (pose == null) {
+      // A face without a usable pose tells us nothing about where it is
+      // looking. Treat that as blindness, not as attentiveness. With several
+      // people in view the detector still gets the count, for the reason shown.
+      if (scene.faceCount > 1) {
+        gazeDetector.observe(
+          GazeSample(
+            faceCount: scene.faceCount,
+            onlookerFacing: scene.onlookerFacing,
+          ),
+        );
+      } else {
+        gazeDetector.observeError();
+      }
+      return;
+    }
 
     final double deviation = _pitchBaseline.deviation(pose.pitchRatio);
     gazeDetector.observe(
       GazeSample(
-        faceCount: 1,
+        faceCount: scene.faceCount,
+        onlookerFacing: scene.onlookerFacing,
         yawDeg: pose.yaw,
         pitchDeviation: deviation,
         rollDeg: pose.roll,
@@ -400,6 +485,14 @@ class CameraGazeService {
     if (pose.yaw.abs() < 10.0 && pose.roll.abs() < 15.0) {
       _pitchBaseline.observe(pose.pitchRatio);
     }
+  }
+
+  FaceReading _readingOf(tflite.Face face) {
+    final FaceKeypoints? keypoints = _keypointsOf(face);
+    return FaceReading(
+      _boxOf(face),
+      keypoints == null ? null : estimateHeadPose(keypoints),
+    );
   }
 
   FaceBox _boxOf(tflite.Face face) {
@@ -439,6 +532,13 @@ class CameraGazeService {
     _stopping = true;
     _nextCapture?.cancel();
     _nextCapture = null;
+
+    // Let a reopen in progress finish first, or it could switch the camera
+    // back on after this has switched it off.
+    await _reconnectAttempt;
+    _reconnectAttempt = null;
+    _isReconnecting = false;
+    _usesNativeCamera = false;
 
     try {
       await _nativeCamera.stop();
