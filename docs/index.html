@@ -9,828 +9,544 @@
 <meta property="og:title" content="SafeScreen">
 <meta property="og:description" content="Your screen goes dark when you look away. Open-source privacy screen protector for Windows.">
 <meta property="og:type" content="website">
+<meta name="theme-color" content="#b83711">
 
 <style>
-/* ───────────────────────────────────────────────────────────────────────────
-   Built as a datasheet, not a product launch.
-
-   Deliberate constraints, each one chosen against the grain of the usual
-   dark-hero-with-gradient template:
-     · paper, not near-black — so the one black object on the page (the demo
-       screen) actually reads as a screen going dark
-     · square corners, no gradients, no glow, no backdrop blur
-     · monospace carries the page; the grotesk appears only at display size
-     · left-aligned and asymmetric — nothing is centered
-     · exactly one accent colour, used only for signal
-   ─────────────────────────────────────────────────────────────────────────── */
+/* Colours come from the app: its ink, its paper and its signal red. The red is
+   a field here, not an accent, so the black monitor is what stands out.
+   No web fonts and no scripts from elsewhere: this page makes no third-party
+   requests, like the app it describes. */
 :root {
   color-scheme: light;
-  --paper:  #e9e5dd;
-  --paper2: #e3ded4;
-  --card:   #f2efe9;
-  --ink:    #16161a;
-  --ink2:   #3d3b38;
-  --mute:   #6f6b63;
-  --rule:   #c6c0b4;
-  --rule2:  #d5cfc4;
-  --signal: #b3350f;
-  --black:  #0a0a0b;
-
-  --mono: ui-monospace, "SF Mono", "Cascadia Mono", "JetBrains Mono",
-          "Roboto Mono", Menlo, Consolas, monospace;
-  --sans: "Helvetica Neue", Inter, -apple-system, BlinkMacSystemFont,
-          "Segoe UI", system-ui, Arial, sans-serif;
-
-  /* One spacing scale. Everything vertical picks from these rather than
-     inventing a number, which is how the page ended up with 22/24/26/30/34/38
-     all meaning roughly "a gap". */
-  --s2: 8px;
-  --s3: 16px;
-  --s4: 24px;
-  --s5: 32px;
-  --s6: 48px;
-  --s7: 64px;
-
-  /* Shared row rhythm for every marker + label + prose list. */
-  --row-marker: 28px;
-  --row-label: 240px;
+  --red: #b83711;
+  --desk: #7d220a;
+  --ink: #16161a;
+  --soft: #4b4843;
+  --paper: #ece8e0;
+  --line: #d3cdc1;
+  --black: #0a0a0b;
+  --sans: "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --text: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --mono: "Cascadia Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 }
+* { box-sizing: border-box; min-width: 0; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+body { margin: 0; background: #fff; color: var(--ink); font: 17px/1.55 var(--text); overflow-x: clip; }
+img, svg { display: block; max-width: 100%; }
+h1, h2, h3 { font-family: var(--sans); margin: 0; text-wrap: balance; }
+h1 { font-size: clamp(2.4rem, 4.6vw, 3.7rem); line-height: 1.03; font-weight: 700; letter-spacing: -.03em; }
+h2 { font-size: clamp(1.8rem, 3.3vw, 2.6rem); line-height: 1.1; font-weight: 700; letter-spacing: -.025em; max-width: 24ch; }
+h3 { font-size: 1.12rem; line-height: 1.3; font-weight: 650; letter-spacing: -.008em; }
+p { margin: 0; }
+a { color: inherit; text-underline-offset: 3px; }
+:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+kbd, code { font-family: var(--mono); font-size: .88em; }
+.in { width: min(1200px, 100% - 40px); margin-inline: auto; }
+.band { padding-block: clamp(56px, 7.5vw, 104px); }
+.lead { margin-top: 16px; max-width: 62ch; color: var(--soft); font-size: 1.1rem; }
 
-* { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; }
-}
-
-body {
-  margin: 0;
-  background: var(--paper);
-  color: var(--ink);
-  font-family: var(--mono);
-  font-size: 14px;
-  line-height: 1.62;
-  -webkit-font-smoothing: antialiased;
-}
-
-.wrap { max-width: 1140px; margin: 0 auto; padding-inline: 28px; }
-@media (max-width: 640px) { .wrap { padding-inline: 18px; } }
-
-a { color: var(--ink); text-decoration-color: var(--rule); text-underline-offset: 3px; }
-a:hover { color: var(--signal); text-decoration-color: var(--signal); }
-
-hr { border: 0; border-top: 1px solid var(--rule); margin: 0; }
-.hr-heavy { border-top: 2px solid var(--ink); }
-
-/* ── Masthead ────────────────────────────────────────────────────────── */
-.masthead { padding-top: var(--s3); }
-.topline {
-  display: flex; align-items: baseline; gap: 18px; flex-wrap: wrap;
-  font-size: 12px; letter-spacing: .06em; text-transform: uppercase;
-  padding-bottom: 10px;
-}
-.topline .id { font-weight: 700; letter-spacing: .14em; }
-.topline .spacer { margin-left: auto; }
-.topline a { text-decoration: none; color: var(--mute); }
-.topline a:hover { color: var(--signal); }
-
-.title {
-  font-family: var(--sans);
-  font-weight: 800;
-  font-size: clamp(2.3rem, 6.6vw, 4.7rem);
-  line-height: .94;
-  letter-spacing: -.045em;
-  margin: var(--s4) 0 0;
-  max-width: 17ch;
-}
-.title em { font-style: normal; color: var(--mute); }
-
-/* Kept tight on purpose: every pixel here pushes the demo below the fold, and
-   the demo is the argument. */
-.deck { margin: var(--s3) 0 0; max-width: 62ch; font-size: 15px; color: var(--ink2); }
-
-/* Spec sheet — the datasheet device that sets the whole tone. */
-.specs {
-  margin: var(--s5) 0 0;
-  border-top: 1px solid var(--rule);
-  font-size: 12.5px;
-}
-.specs dl { display: grid; grid-template-columns: 132px 1fr; margin: 0; }
-.specs dt {
-  padding: 9px 0; color: var(--mute);
-  letter-spacing: .08em; text-transform: uppercase;
-  border-bottom: 1px solid var(--rule2);
-}
-.specs dd {
-  padding: 9px 0; margin: 0; border-bottom: 1px solid var(--rule2);
-}
-.specs dd b { font-weight: 700; }
-@media (max-width: 560px) { .specs dl { grid-template-columns: 106px 1fr; } }
-
-.actions { display: flex; flex-wrap: wrap; gap: var(--s2); margin: var(--s5) 0 0; }
 .btn {
-  font-family: var(--mono); font-size: 13px; letter-spacing: .04em;
-  text-transform: uppercase; text-decoration: none;
-  padding: 12px 20px; border: 1px solid var(--ink); color: var(--ink);
-  background: transparent; cursor: pointer;
-  transition: background .12s linear, color .12s linear;
+  display: inline-flex; align-items: center; min-height: 50px; padding: 10px 24px;
+  font: 600 1rem/1.2 var(--text); text-decoration: none; border-radius: 6px;
+  background: #fff; color: var(--ink); border: 2px solid #fff; transition: background .15s, color .15s;
 }
-.btn:hover { background: var(--ink); color: var(--paper); }
-.btn-solid { background: var(--ink); color: var(--paper); }
-.btn-solid:hover { background: var(--signal); border-color: var(--signal); color: #fff; }
+.btn:hover { background: var(--ink); border-color: var(--ink); color: #fff; }
+.btn.line { background: transparent; color: #fff; border-color: #ffffff8c; }
+.btn.line:hover { background: #fff; border-color: #fff; color: var(--ink); }
+.btns { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
 
-.demo-sec { padding-top: var(--s6); }
+/* Header and hero */
+.hero { background: var(--red); color: #fff; }
+nav { display: flex; align-items: center; gap: 4px 26px; padding-block: 18px; font-size: .97rem; }
+nav a { text-decoration: none; padding-block: 8px; }
+nav a:hover { text-decoration: underline; }
+nav .logo { display: flex; align-items: center; gap: 10px; margin-right: auto; font: 700 1.15rem var(--sans); }
+.logo svg { width: 28px; }
+.top { display: grid; grid-template-columns: 5fr 7fr; gap: 56px; align-items: end; padding-top: clamp(20px, 3vw, 44px); }
+.pitch { padding-bottom: 60px; align-self: center; }
+.pitch p { margin-top: 20px; font-size: 1.14rem; max-width: 44ch; }
+.pitch small { display: block; margin-top: 16px; font-size: .92rem; }
 
-/* ── Section scaffolding ─────────────────────────────────────────────── */
-section { padding-bottom: var(--s7); }
-/* Section marker: a large marginal figure over a small label. Replaces a "§",
-   which signalled "technical document" only to readers who already knew the
-   glyph and read as noise to everyone else. This also gives the narrow rail
-   something to hold — it was nearly empty before. */
-.sec-num { margin: 0 0 var(--s3); display: flex; align-items: baseline; gap: 12px; }
-.sec-num .fig {
-  font-family: var(--sans); font-weight: 800;
-  font-size: 2rem; line-height: .9; letter-spacing: -.05em;
-  color: var(--signal);
+/* The monitor. It stands on the desk, which is the darker band below. */
+.monitor { position: relative; padding-bottom: 46px; }
+.monitor::before, .monitor::after { content: ""; position: absolute; left: 50%; transform: translateX(-50%); }
+.monitor::before { bottom: 6px; width: 18%; height: 42px; background: #26262b; }
+.monitor::after { bottom: 0; width: 34%; height: 9px; background: #35353b; border-radius: 5px 5px 0 0; }
+.case { position: relative; z-index: 1; background: var(--ink); padding: 24px 14px 16px; border-radius: 12px; box-shadow: inset 0 2px 0 #3c3c43; }
+.lens { position: absolute; top: 8px; left: 50%; width: 9px; height: 9px; margin-left: -4px; border-radius: 50%; background: #ff6a3c; }
+.panel { position: relative; background: #fff; color: var(--ink); aspect-ratio: 16 / 9.6; overflow: hidden; border-radius: 3px; }
+.doc { padding: clamp(14px, 2.3vw, 30px); font-size: clamp(.74rem, 1.15vw, .95rem); line-height: 1.4; }
+.doc b { font: 700 1.5em/1.2 var(--sans); display: block; }
+.doc > span { color: var(--soft); }
+.doc table { width: 100%; border-collapse: collapse; margin-top: 1.1em; }
+.doc td, .doc th { padding: .55em 0; border-bottom: 1px solid var(--line); text-align: left; font-weight: 400; }
+.doc th { color: var(--soft); }
+.doc :is(td, th):last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.dark {
+  position: absolute; inset: 0; background: var(--black); color: #f0ede7;
+  display: grid; place-content: center; text-align: center; gap: 6px;
+  opacity: 0; visibility: hidden; transition: opacity .16s linear, visibility .16s;
 }
-.sec-num .lbl {
-  font-size: 12px; letter-spacing: .16em; text-transform: uppercase;
-  color: var(--mute);
-}
-@media (min-width: 900px) {
-  /* 6px is an optical nudge, not a scale value: it sits the numeral's
-     cap-height against the rule, which metric spacing alone does not do. */
-  .sec-num { display: block; padding-top: 6px; border-top: 2px solid var(--ink); }
-  .sec-num .fig { display: block; font-size: 3.1rem; margin-bottom: 4px; }
-}
-.sec-title {
-  font-family: var(--sans); font-weight: 800;
-  font-size: clamp(1.5rem, 3.6vw, 2.3rem); letter-spacing: -.035em;
-  line-height: 1.04; margin: 0; max-width: 22ch;
-}
-.sec-intro { margin: var(--s3) 0 0; max-width: 66ch; color: var(--ink2); }
+[data-state=protected] .dark { opacity: 1; visibility: visible; }
+.dark strong { font: 700 clamp(1.3rem, 2.4vw, 1.9rem) var(--sans); }
+.dark span { color: #ff8a63; }
 
-/* Two-column: narrow label rail + content. Asymmetry on purpose. */
-.cols { display: grid; gap: var(--s5); padding-top: var(--s5); }
-@media (min-width: 900px) {
-  .cols { grid-template-columns: var(--row-label) 1fr; gap: var(--s6); }
+.desk { background: var(--desk); padding-block: 26px 34px; }
+.rig { display: grid; grid-template-columns: 290px 1fr 250px; gap: 20px 36px; align-items: center; }
+.cam { border-radius: 8px; overflow: hidden; background: #cfc8bb; }
+.cam svg { width: 100%; }
+.rig label { font-weight: 600; font-size: 1.1rem; }
+.rig output { float: right; font: 600 1.1rem var(--mono); }
+.rig p { font-size: .95rem; margin-top: 6px; }
+input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 44px; margin: 4px 0 0; background: none; cursor: grab; }
+/* The pale stretch is the 21.25 degrees either side that count as attentive. */
+input[type=range]::-webkit-slider-runnable-track { height: 14px; border-radius: 7px; background: linear-gradient(90deg, var(--black) 32.3%, #ffd9cb 32.3% 67.7%, var(--black) 67.7%); }
+input[type=range]::-moz-range-track { height: 14px; border-radius: 7px; background: linear-gradient(90deg, var(--black) 32.3%, #ffd9cb 32.3% 67.7%, var(--black) 67.7%); }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 32px; height: 32px; margin-top: -9px; border-radius: 50%; background: #fff; border: 7px solid var(--red); box-shadow: 0 2px 5px #0006; }
+input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 7px solid var(--red); }
+.acts { display: grid; gap: 8px; }
+.acts button {
+  min-height: 46px; padding: 8px 16px; text-align: left; font: 600 .98rem var(--text); cursor: pointer;
+  color: #fff; background: #ffffff1f; border: 1px solid #ffffff59; border-radius: 6px;
 }
+.acts button:hover { background: #ffffff38; }
+.acts button[aria-pressed=true] { background: #fff; color: var(--ink); border-color: #fff; }
+.count { display: flex; align-items: center; gap: 5px; margin-top: 12px; font-size: .95rem; }
+.count i { width: 26px; height: 8px; border-radius: 2px; background: #ffffff33; }
+.count i.on { background: #fff; }
+.count span { margin-left: 8px; }
 
-/* ── Shared list rhythm ──────────────────────────────────────────────────
-   Situations, capabilities and limitations are all "marker · label · prose"
-   rows stacked down the same column. They previously used 26/200, 42/260 and
-   28/240, so their labels started at three different x positions and the eye
-   caught the jitter on every scroll. One rhythm for all three. */
-.cases, .nots { list-style: none; padding: 0; }
-.cases, .nots, .blocks {
-  margin: var(--s5) 0 0;
-  border-top: 1px solid var(--rule);
-}
-.cases li, .nots li, .block {
-  display: grid;
-  gap: 4px var(--s3);
-  padding: var(--s4) 0;
-  border-bottom: 1px solid var(--rule2);
-}
-@media (min-width: 760px) {
-  .cases li, .nots li, .block {
-    grid-template-columns: var(--row-marker) var(--row-label) 1fr;
-    align-items: baseline;
-  }
-}
-/* Marker, label and prose share one treatment across all three lists. */
-.cases .a, .nots .x, .block .n { color: var(--signal); }
-.cases b, .nots b, .block h3 {
-  font-family: var(--sans); font-weight: 800;
-  letter-spacing: -.015em; font-size: .98rem; margin: 0;
-}
-.cases span.t, .nots span.t, .block p { color: var(--ink2); margin: 0; }
+/* Facts */
+.facts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 28px 40px; margin-block: 0; padding-block: 38px; }
+.facts dt { font: 700 1.5rem/1.2 var(--sans); letter-spacing: -.02em; }
+.facts dd { margin: 6px 0 0; color: var(--soft); font-size: .98rem; }
 
-/* Grid and flex items default to a min-width of `auto`, which lets any
-   non-wrapping child (the ASCII diagram, the formulas, a long command) widen
-   its own track and push the whole document into horizontal scroll. Pinning
-   it to 0 makes those children scroll inside their own box instead — which is
-   what their overflow-x:auto was for. */
-.cols > *, .block > *, .nots > li > *, .screen, .notice > * { min-width: 0; }
+/* In practice */
+.paper { background: var(--paper); }
+.where { display: grid; grid-template-columns: repeat(4, 1fr); gap: 32px 40px; margin: 44px 0 0; padding: 0; list-style: none; }
+.where p, .feats p, .nots p, .maths p { margin-top: 6px; color: var(--soft); font-size: 1rem; }
+.where svg { width: 100%; margin-bottom: 18px; border-radius: 6px; }
 
-/* ── The screen ──────────────────────────────────────────────────────── */
-.screen {
-  position: relative; background: var(--black); color: #d8d5cf;
-  border: 1px solid var(--ink); overflow: hidden;
-}
-.screen-bar {
-  display: flex; align-items: center; gap: 10px;
-  padding: 9px 13px; border-bottom: 1px solid #232326;
-  font-size: 11.5px; color: #6d6a64; letter-spacing: .06em;
-}
-.screen-bar .rec { margin-left: auto; display: flex; align-items: center; gap: 7px; }
-.screen-bar .rec i {
-  width: 6px; height: 6px; background: var(--signal); border-radius: 50%;
-  animation: blink 1.9s steps(1) infinite;
-}
-@keyframes blink { 0%, 60% { opacity: 1; } 61%, 100% { opacity: .15; } }
+.app { display: grid; grid-template-columns: 7fr 5fr; gap: 64px; align-items: start; }
+.feats { display: grid; grid-template-columns: 1fr 1fr; gap: 34px 40px; margin-top: 40px; }
+.shots { background: var(--red); border-radius: 10px; height: 100%; min-height: 560px; max-height: 760px; position: relative; overflow: hidden; }
+.shots img { position: absolute; width: 74%; height: auto; }
+.shots .a { left: 3%; top: 26px; }
+.shots .b { right: 1%; bottom: -20px; width: 62%; }
+figure { margin: 0; align-self: stretch; display: flex; flex-direction: column; }
+figure .shots { flex: 1; }
+figcaption { margin-top: 12px; font-size: .95rem; color: var(--soft); }
 
-.screen-body { position: relative; min-height: 244px; }
-.editor { padding: 18px 20px; font-size: 12.5px; line-height: 2.02; overflow-x: auto; }
-.editor .ln { color: #3a3a3e; display: inline-block; width: 24px; user-select: none; }
-.editor .k { color: #8fb4d9; }
-.editor .s { color: #c9a227; }
-.editor .c { color: #55534e; }
-@media (max-width: 620px) { .editor { font-size: 11px; } }
+/* Detection */
+.how { display: grid; grid-template-columns: 5fr 7fr; gap: 64px; align-items: center; margin-top: 44px; }
+.plan { background: #fff; border-radius: 10px; padding: 22px; }
+.plan label { font-weight: 600; }
+.maths { display: grid; gap: 30px; }
+.maths code { display: inline-block; max-width: 100%; margin-top: 10px; padding: 6px 12px; background: var(--ink); color: #fff; border-radius: 5px; font-size: .92rem; }
 
-.blackout {
-  position: absolute; inset: 0; background: var(--black);
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
-  opacity: 0; visibility: hidden; transition: opacity .18s linear, visibility .18s;
-}
-.screen[data-state="protected"] .blackout { opacity: 1; visibility: visible; }
-.blackout .mark { width: 34px; height: 34px; border: 2px solid #d8d5cf; }
-.blackout .hd {
-  font-family: var(--sans); font-weight: 800; letter-spacing: -.02em;
-  font-size: 1.3rem; color: #f0ede7; margin: 6px 0 0;
-}
-.blackout .why { font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--signal); }
+/* Frames */
+.night { background: var(--black); color: #f3f0ea; }
+.night .lead { color: #bdb8ae; }
+.routes { display: grid; gap: 34px; margin-top: 48px; }
+.route h3 { margin-bottom: 12px; }
+.route ol { display: flex; margin: 0; padding: 0; list-style: none; gap: 4px; }
+.route li { flex: 1; padding: 18px 16px 18px 34px; background: #2a2a2f; clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 50%, calc(100% - 18px) 100%, 0 100%, 18px 50%); font-size: 1rem; line-height: 1.35; }
+.route li:first-child { padding-left: 20px; clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 50%, calc(100% - 18px) 100%, 0 100%); }
+.route li b { display: block; }
+.route.ours li { background: var(--red); }
+.route li.gap { visibility: hidden; }
+.night .prose { display: grid; grid-template-columns: 1fr 1fr; gap: 24px 56px; margin-top: 44px; color: #d6d1c7; }
 
-.readout {
-  display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
-  padding: 10px 13px; border-top: 1px solid #232326;
-  background: var(--black); color: #6d6a64; font-size: 11.5px; letter-spacing: .06em;
-}
-.readout .st { text-transform: uppercase; font-weight: 700; color: #d8d5cf; }
-.readout.protected .st { color: var(--signal); }
-.readout .bars { display: flex; gap: 3px; margin-left: auto; }
-.readout .bars i { width: 15px; height: 8px; background: #232326; display: block; }
-.readout .bars i.on { background: #d8d5cf; }
-.readout.protected .bars i.on { background: var(--signal); }
+/* Limits */
+.nots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 36px 48px; margin: 44px 0 0; padding: 0; list-style: none; }
 
-.trigs { display: flex; flex-wrap: wrap; gap: 0; margin-top: -1px; }
-.trig {
-  font-family: var(--mono); font-size: 12px; letter-spacing: .05em;
-  text-transform: uppercase; padding: 10px 16px; cursor: pointer;
-  border: 1px solid var(--ink); margin-right: -1px;
-  background: var(--card); color: var(--ink2);
-}
-.trig:hover { background: var(--ink); color: var(--paper); }
-.caption { margin: var(--s3) 0 0; font-size: 12.5px; color: var(--mute); max-width: 70ch; }
-/* Screenshots: flex-grow matches each image's pixel width, so both scale by
-   the same factor and their text renders at the same size side by side. */
-.shots { display: flex; gap: var(--s3); align-items: flex-start; margin-top: var(--s6); max-width: 760px; }
-.shots img { display: block; width: 100%; height: auto; min-width: 0; }
-.shots .s-home { flex: 747 1 0; }
-.shots .s-prot { flex: 648 1 0; }
-.caption b { color: var(--ink); font-weight: 700; }
+/* Download */
+.get { background: var(--red); color: #fff; }
+.get .in { display: grid; grid-template-columns: 1fr 1fr; gap: 40px 64px; align-items: start; }
+.get .lead { color: #fff; }
+.cmd { background: var(--black); border-radius: 8px; padding: 16px 18px; margin-top: 14px; }
+.cmd:first-child { margin-top: 0; }
+.cmd div { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: .95rem; }
+.cmd pre { margin: 6px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; font: .9rem/1.5 var(--mono); color: #ffd9cb; }
+.cmd button { min-height: 44px; padding: 0 14px; font: 600 .92rem var(--text); color: #fff; background: #2a2a2f; border: 0; border-radius: 5px; cursor: pointer; }
+.cmd button:hover { background: #44444b; }
 
-/* ── Numbered list blocks ────────────────────────────────────────────── */
-.block .n { font-size: 12px; letter-spacing: .1em; }
-.block .eq {
-  display: inline-block; margin-top: var(--s3); padding: 6px 10px;
-  background: var(--card); border: 1px solid var(--rule2);
-  color: var(--signal); font-size: 12.5px; white-space: nowrap;
-  max-width: 100%; overflow-x: auto;
-}
+footer { background: var(--desk); color: #fff; font-size: .95rem; }
+footer .in { display: flex; flex-wrap: wrap; gap: 6px 26px; padding-block: 24px; }
+footer a { padding-block: 8px; }
+footer span { margin-left: auto; padding-block: 8px; }
 
-/* ── ASCII pipeline ──────────────────────────────────────────────────── */
-.ascii {
-  margin: var(--s4) 0 0; padding: 22px; background: var(--card);
-  border: 1px solid var(--rule2); overflow-x: auto;
-  font-size: 12.5px; line-height: 1.62; color: var(--ink2);
+@media (max-width: 1000px) {
+  .top { grid-template-columns: 1fr; gap: 36px; }
+  .pitch { padding-bottom: 0; }
+  .rig { grid-template-columns: 240px 1fr; }
+  .acts { grid-column: 1 / -1; grid-template-columns: repeat(3, 1fr); }
+  .acts button { text-align: center; }
+  .facts, .where, .nots { grid-template-columns: 1fr 1fr; }
+  .app, .how, .get .in { grid-template-columns: 1fr; gap: 44px; }
+  .shots { min-height: 640px; }
 }
-.ascii b { color: var(--ink); font-weight: 700; }
-.ascii .hi { color: var(--signal); }
-
-/* ── Notice ──────────────────────────────────────────────────────────── */
-.notice {
-  border: 2px solid var(--ink); background: var(--card);
-  padding: var(--s5); margin-top: var(--s5);
+@media (max-width: 640px) {
+  body { font-size: 16px; }
+  nav a:not(.logo, .keep) { display: none; }
+  .rig { grid-template-columns: 1fr; }
+  /* Controls first, so the monitor is still in view while they are used. */
+  .rig .cam { order: 1; }
+  .acts, .feats, .where, .nots, .night .prose { grid-template-columns: 1fr; }
+  .acts button { text-align: left; }
+  .facts { gap: 24px; }
+  .facts dt { font-size: 1.25rem; }
+  .shots { min-height: 520px; }
+  .where li { display: grid; grid-template-columns: 104px 1fr; gap: 0 18px; align-items: start; }
+  .where svg { grid-row: span 2; margin: 0; }
+  .route ol { flex-direction: column; }
+  .route li, .route li:first-child { clip-path: none; padding: 12px 16px; border-radius: 4px; }
+  .route li.gap { display: none; }
+  footer span { margin-left: 0; }
 }
-.notice h3 { font-family: var(--sans); font-size: 1.12rem; font-weight: 800; letter-spacing: -.02em; margin: 0 0 12px; }
-.notice p { color: var(--ink2); margin: 0 0 12px; }
-.notice p:last-child { margin-bottom: 0; }
-.notice kbd {
-  font-family: var(--mono); background: var(--paper2);
-  border: 1px solid var(--rule); padding: 1px 5px; font-size: .92em; color: var(--signal);
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  * { transition: none !important; }
 }
-
-/* Commands in the verify section. */
-.cmds { margin-top: var(--s5); }
-pre.cmd {
-  margin: 0 0 var(--s2); padding: 13px 15px; background: var(--black); color: #d8d5cf;
-  overflow-x: auto; font-size: 12.5px; line-height: 1.55;
-}
-pre.cmd .p { color: #6d6a64; user-select: none; }
-
-/* ── Footer ──────────────────────────────────────────────────────────── */
-footer { padding-block: 30px 54px; font-size: 12px; color: var(--mute); }
-footer .row { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: baseline; }
-footer a { text-decoration: none; color: var(--mute); letter-spacing: .06em; text-transform: uppercase; }
-footer a:hover { color: var(--signal); }
-footer .spacer { margin-left: auto; }
 </style>
 </head>
 <body>
 
-<div class="wrap masthead" id="top">
-  <div class="topline">
-    <span class="id">SafeScreen</span>
-    <span class="spacer"></span>
-    <a href="#what">01 In practice</a>
-    <a href="#how">02 Detection</a>
-    <a href="#frames">03 Frames</a>
-    <a href="#scope">04 Scope</a>
-    <a href="https://github.com/kv4u/safescreen">Source</a>
-  </div>
-  <hr class="hr-heavy">
+<header class="hero" id="top">
+  <nav class="in" aria-label="Main">
+    <a class="logo" href="#top">
+      <svg viewBox="0 0 28 26" aria-hidden="true"><rect width="28" height="20" rx="2.5" fill="#16161a"/><rect x="3" y="3" width="22" height="14" fill="#ece8e0"/><rect x="5" y="8" width="18" height="7" fill="#0a0a0b"/><rect x="11.5" y="4.5" width="5" height="2" fill="#b83711"/><path d="M11 20h6v3h5v3H6v-3h5z" fill="#16161a"/></svg>
+      SafeScreen</a>
+    <a href="#what">In practice</a>
+    <a href="#how">Detection</a>
+    <a href="#frames">Your camera</a>
+    <a href="#scope">Limits</a>
+    <a class="keep" href="https://github.com/kv4u/safescreen">GitHub</a>
+  </nav>
 
-  <h1 class="title">Your screen goes dark <em>when you look away.</em></h1>
-
-  <p class="deck">
-    Most people reading your screen aren't snooping. They're just sitting behind
-    you, and screens are extremely readable. SafeScreen doesn't ask anyone to be
-    polite — it removes the opportunity.
-  </p>
-  <p class="deck">
-    It reads your head position through the webcam, and blacks the screen out
-    the moment you stop looking at it — or the moment a second face appears
-    behind you.
-  </p>
-
-  <div class="actions">
-    <a class="btn btn-solid" href="https://github.com/kv4u/safescreen/releases/latest">Download for Windows</a>
-    <a class="btn" href="https://github.com/kv4u/safescreen">Read the source</a>
-  </div>
-</div>
-
-<!-- ── Live demo ───────────────────────────────────────────────────────── -->
-<section class="wrap demo-sec">
-  <div class="screen" id="screen" data-state="protected">
-    <div class="screen-bar">
-      <span>.env — production</span>
-      <span class="rec"><i></i> CAMERA ACTIVE</span>
-    </div>
-    <div class="screen-body">
-      <!-- Fictional, and deliberately not shaped like any real provider's
-           credential format: a page about not leaking things on screen should
-           not ship strings that trip secret scanners. -->
-      <div class="editor" aria-hidden="true">
-<span class="ln">1</span><span class="c"># FAKE demo values, nothing here is real</span><br>
-<span class="ln">2</span><span class="k">DATABASE_URL</span>=<span class="s">postgres://example-user:example-password@db.internal/prod</span><br>
-<span class="ln">3</span><span class="k">PAYMENTS_API_TOKEN</span>=<span class="s">example-token-not-a-real-value</span><br>
-<span class="ln">4</span><span class="k">STORAGE_ACCESS_KEY</span>=<span class="s">example-key-do-not-use-anywhere</span><br>
-<span class="ln">5</span><span class="k">SESSION_SIGNING_SECRET</span>=<span class="s">example-secret-placeholder-only</span><br>
-<span class="ln">6</span><br>
-<span class="ln">7</span><span class="c"># compensation review — Q3, confidential</span><br>
-<span class="ln">8</span><span class="k">FINANCE_EXPORT_URL</span>=<span class="s">https://internal/payroll/q3.csv</span><br>
-      </div>
-
-      <div class="blackout">
-        <span class="mark"></span>
-        <p class="hd">Screen protected</p>
-        <p class="why" id="why">Waiting for camera</p>
-      </div>
-    </div>
-
-    <div class="readout protected" id="rail">
-      <span class="st" id="stateText">Protected</span>
-      <span id="frameText">0/3 frames</span>
-      <span class="bars" id="bars"><i></i><i></i><i></i></span>
-    </div>
-  </div>
-
-  <div class="trigs">
-    <button class="trig" data-r="lookedAway">Look away</button>
-    <button class="trig" data-r="noFace">Leave desk</button>
-    <button class="trig" data-r="multipleFaces">Someone behind you</button>
-  </div>
-
-  <p class="caption">
-    Not a video, and not a mockup — this runs the same state machine as the app.
-    <b>One disqualifying frame hides; three consecutive good ones reveal.</b>
-    Switch tabs or move your cursor off the page and it will protect itself.
-  </p>
-
-  <div class="shots">
-    <img class="s-home" src="screenshots/home.png" width="747" height="1397" loading="lazy"
-         alt="SafeScreen home panel: camera, sensitivity and shoulder-surfer settings, ready to start protection">
-    <img class="s-prot" src="screenshots/protecting.png" width="648" height="986" loading="lazy"
-         alt="SafeScreen while protecting: screen visible, head yaw and roll, frames held in memory">
-  </div>
-  <p class="caption">The app itself. Left, ready to start; right, protecting, with frames held in memory and nothing written to disk.</p>
-
-  <!-- Datasheet block sits below the demo: the screen is the hook, the spec
-       table is the detail you read once the hook has landed. Keeping it here
-       also keeps the masthead short enough that the demo is above the fold. -->
-  <div class="specs">
-    <dl>
-      <dt>Platform</dt>   <dd>Windows 10 (1809+) &amp; 11 · x64</dd>
-      <dt>Detection</dt>  <dd>BlazeFace via TFLite — <b>on device</b></dd>
-      <dt>Network</dt>    <dd><b>None.</b> No telemetry, no update check, no account</dd>
-      <dt>Install</dt>    <dd>Unzip and run · no installer · no admin rights</dd>
-      <dt>Licence</dt>    <dd>MIT · built with Flutter</dd>
-      <dt>Signing</dt>    <dd>Unsigned — SmartScreen will warn. Verify the checksum</dd>
-    </dl>
-  </div>
-</section>
-
-<!-- ── 01 In practice ──────────────────────────────────────────────────── -->
-<section class="wrap" id="what">
-  <hr>
-  <div class="cols">
-    <div>
-      <p class="sec-num"><span class="fig">01</span><span class="lbl">In practice</span></p>
-    </div>
-    <div>
-      <h2 class="sec-title">For anyone who has ever angled their laptop away from someone.</h2>
-      <p class="sec-intro">
-        You know the moment. You tilt the screen a few degrees, or you casually
-        alt-tab to nothing in particular, and then you feel faintly ridiculous
-        for doing it. This is the fix for that reflex.
+  <div class="in top">
+    <div class="pitch">
+      <h1>Your screen goes dark when you look away.</h1>
+      <p>
+        SafeScreen reads your head position through the webcam. It blacks the
+        screen out when you stop looking at it, or when it picks up a second
+        face behind you.
       </p>
-
-      <ul class="cases">
-        <li>
-          <span class="a">→</span>
-          <b>Trains and planes</b>
-          <span class="t">A tray table is not a private office, and the person opposite has an excellent viewing angle.</span>
-        </li>
-        <li>
-          <span class="a">→</span>
-          <b>Open-plan offices</b>
-          <span class="t">Where "have you got a quick second?" arrives from behind you, mid-sentence, at walking pace.</span>
-        </li>
-        <li>
-          <span class="a">→</span>
-          <b>Cafés and libraries</b>
-          <span class="t">The best power socket is never the seat with its back to a wall.</span>
-        </li>
-        <li>
-          <span class="a">→</span>
-          <b>Getting up for coffee</b>
-          <span class="t">The most common way a screen gets read is nobody being at it. Walk away and it goes dark on its own.</span>
-        </li>
-      </ul>
-
-      <div class="blocks">
-        <div class="block">
-          <span class="n">→</span>
-          <h3>A second face is one too many</h3>
-          <div><p>
-            Shoulder-surfer detection protects the screen when it picks up someone
-            else behind you — even while you are still looking at it yourself.
-            Someone very far back can still be missed. On by default, and
-            switchable off if you share a desk.
-          </p></div>
-        </div>
-        <div class="block">
-          <span class="n">→</span>
-          <h3>Locks up after you leave</h3>
-          <div><p>
-            Turn on Lock Windows when away, and the PC locks itself once nobody
-            has been at the screen for 1 to 15 minutes while protecting. The
-            last 20 seconds are counted down. Off by default.
-          </p></div>
-        </div>
-        <div class="block">
-          <span class="n">→</span>
-          <h3>Steps aside for a call</h3>
-          <div><p>
-            Right-click the tray icon to pause for 15 minutes or an hour. The
-            camera is freed for your call, and protection starts again by
-            itself. Until then, your screen is not protected.
-          </p></div>
-        </div>
-        <div class="block">
-          <span class="n">→</span>
-          <h3>Adjustable patience</h3>
-          <div><p>
-            Five sensitivity steps, from "I fidget constantly" to "what is on
-            this screen must not leave this room". It changes both the angle it
-            tolerates and how eagerly it hides.
-          </p></div>
-        </div>
-        <div class="block">
-          <span class="n">→</span>
-          <h3>It learns your face, never your identity</h3>
-          <div><p>
-            Calibration works out your neutral head position so detection fits
-            your proportions rather than an average. It has no idea who you are,
-            and stores nothing that could work it out.
-          </p></div>
-        </div>
-        <div class="block">
-          <span class="n">→</span>
-          <h3>It shows its working</h3>
-          <div><p>
-            The status panel keeps a live count of capture files erased. A
-            privacy tool asking for your webcam should be able to prove what it
-            did with the frames, rather than asking nicely to be believed.
-          </p></div>
-        </div>
-        <div class="block">
-          <span class="n">→</span>
-          <h3>Quietly resident</h3>
-          <div><p>
-            Minimises to the system tray and keeps working. There is also an
-            in-app mode that blurs only its own window, if you would rather not
-            grant anything system-wide.
-          </p></div>
-        </div>
-        <div class="block">
-          <span class="n">→</span>
-          <h3>Breaks safely</h3>
-          <div><p>
-            Camera unplugged, detector wedged, frames stopped arriving — every
-            one of those hides the screen. It will never leave your work on
-            display because something failed quietly in the background.
-          </p></div>
-        </div>
+      <div class="btns">
+        <a class="btn" href="https://github.com/kv4u/safescreen/releases/latest">Download for Windows</a>
+        <a class="btn line" href="https://github.com/kv4u/safescreen">Read the source</a>
       </div>
+      <small>Free and open source. Windows 10 (1809+) and 11, x64.</small>
     </div>
-  </div>
-</section>
 
-<!-- ── 02 Detection ────────────────────────────────────────────────────── -->
-<section class="wrap" id="how">
-  <hr>
-  <div class="cols">
-    <div>
-      <p class="sec-num"><span class="fig">02</span><span class="lbl">Detection</span></p>
-    </div>
-    <div>
-      <h2 class="sec-title">Geometry, not guesswork.</h2>
-      <p class="sec-intro">
-        The Windows face detector reports six facial keypoints and never a head
-        angle. Those six points are enough to recover the angles analytically,
-        which is what makes this more than proximity detection.
-      </p>
-
-      <pre class="ascii">
- webcam ──▶ <b>Media Foundation</b> ──▶ <b>BMP in memory</b>   <span class="hi">◀── no file is ever</span>
-                  │                                <span class="hi">    created</span>
-                  ▼
-             <b>BlazeFace</b> ──▶ 6 keypoints ──▶ <b>head pose</b>
-                                              yaw · roll · pitch
-                                                    │
-                                                    ▼
-                                              <b>hysteresis</b> ──▶ <b>■ / □</b>
-</pre>
-
-      <div class="blocks">
-        <div class="block">
-          <span class="n">01</span>
-          <h3>Yaw, from a cylinder</h3>
-          <div>
-            <p>
-              Model the head as a cylinder: nose at the front, ear points at
-              ±90°. The nose's normalised position <i>t</i> between the two ears
-              collapses to a tangent, so the angle falls straight out.
-            </p>
-            <span class="eq">yaw = atan((t − 0.5) × 2)</span>
+    <div class="monitor" id="screen" data-state="protected">
+      <div class="case">
+        <i class="lens"></i>
+        <div class="panel">
+          <div class="doc" aria-hidden="true">
+            <b>Salary review, confidential</b>
+            <span>Sample document. None of this is real.</span>
+            <table>
+              <tr><th>Role</th><th>Now</th><th>Proposed</th></tr>
+              <tr><td>Design lead</td><td>61,000</td><td>66,500</td></tr>
+              <tr><td>Support manager</td><td>48,000</td><td>48,000</td></tr>
+              <tr><td>Senior engineer</td><td>72,000</td><td>79,000</td></tr>
+              <tr><td>Office manager</td><td>39,500</td><td>42,000</td></tr>
+              <tr><td>Data analyst</td><td>52,000</td><td>55,000</td></tr>
+              <tr><td>Finance assistant</td><td>34,000</td><td>36,500</td></tr>
+            </table>
           </div>
-        </div>
-        <div class="block">
-          <span class="n">02</span>
-          <h3>Pitch, calibrated to you</h3>
-          <div>
-            <p>
-              How far your nose sits below your eye line is a fact about your
-              face, not about your attention — a fixed threshold misfires on real
-              people. SafeScreen learns your neutral value and measures drift.
-            </p>
-            <span class="eq">deviation = ratio − learned_neutral</span>
-          </div>
-        </div>
-        <div class="block">
-          <span class="n">03</span>
-          <h3>Weighted toward hiding</h3>
-          <div>
-            <p>
-              Hiding takes one bad frame. Revealing takes several consecutive
-              good ones. Flickering to "protected" is an annoyance; flickering to
-              "visible" is a privacy failure. They are not treated as equal.
-            </p>
-            <span class="eq">framesToProtect ≤ framesToReveal</span>
+          <div class="dark" role="status">
+            <strong>Screen protected</strong>
+            <span id="why">Waiting for camera</span>
           </div>
         </div>
       </div>
     </div>
   </div>
+
+  <div class="desk">
+    <div class="in rig">
+      <div class="cam"><svg id="cam" viewBox="0 0 320 200" role="img" aria-label="Drawing of what the webcam sees: your head, with the six points the detector finds"></svg></div>
+      <div>
+        <output id="deg" for="yaw">0°</output>
+        <label for="yaw">Turn your head</label>
+        <input type="range" id="yaw" min="-60" max="60" value="0">
+        <p>Past 21° either way, the screen hides. That is the app's default setting.</p>
+        <div class="count" id="bars"><i></i><i></i><i></i><i></i><span id="goodText">0 of 4 good frames</span></div>
+      </div>
+      <div class="acts">
+        <button type="button" id="look" aria-pressed="false">Look away</button>
+        <button type="button" id="leave" aria-pressed="false">Leave the desk</button>
+        <button type="button" id="visit" aria-pressed="false">Someone behind you</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main>
+<dl class="in facts">
+  <div><dt>No network</dt><dd>No telemetry, no update check, no account.</dd></div>
+  <div><dt>On your PC</dt><dd>Face detection runs on the device, with BlazeFace via TFLite.</dd></div>
+  <div><dt>No installer</dt><dd>Unzip and run. No admin rights needed.</dd></div>
+  <div><dt>MIT licence</dt><dd>Every line is public. Built with Flutter.</dd></div>
+</dl>
+
+<section class="paper band" id="what">
+  <div class="in">
+    <h2>For anyone who has ever angled their laptop away from someone.</h2>
+    <p class="lead">
+      Most people reading your screen aren't snooping. They're just sitting
+      behind you, and screens are extremely readable.
+    </p>
+    <ul class="where">
+      <li>
+        <svg viewBox="0 0 240 150" aria-hidden="true"><rect width="240" height="150" fill="#b83711"/><rect x="24" y="22" width="86" height="58" rx="14" fill="#ffd9cb"/><path d="M24 64q24-16 46-6t40-8v16a14 14 0 0 1-14 14H38a14 14 0 0 1-14-14z" fill="#e58a68"/><rect x="140" y="22" width="86" height="58" rx="14" fill="#ffd9cb"/><path d="M140 56q30 12 50 2t36 2v6a14 14 0 0 1-14 14h-58a14 14 0 0 1-14-14z" fill="#e58a68"/><path d="M0 150V96q0-10 10-10h34q10 0 12 10l10 54z" fill="#7d220a"/><path d="M96 116h122v7H96z" fill="#16161a"/><path d="M118 74h66l8 42h-66z" fill="#16161a"/><path d="M204 123h8v27h-8z" fill="#7d220a"/></svg>
+        <h3>Trains and planes</h3><p>A tray table is not a private office, and the person opposite has an excellent viewing angle.</p>
+      </li>
+      <li>
+        <svg viewBox="0 0 240 150" aria-hidden="true"><rect width="240" height="150" fill="#16161a"/><path d="M0 0h240v34H0z" fill="#26262b"/><path d="M20 14h54v7H20zM93 14h54v7H93zM166 14h54v7h-54z" fill="#ffd9cb"/><path d="M0 112h240v8H0z" fill="#b83711"/><g fill="#ece8e0"><path d="M18 66h56v36H18zM92 66h56v36H92zM166 66h56v36h-56z"/><path d="M42 102h8v10h-8zM116 102h8v10h-8zM190 102h8v10h-8z"/></g><circle cx="120" cy="104" r="15" fill="#b83711"/><path d="M92 150q0-28 28-28t28 28z" fill="#e58a68"/></svg>
+        <h3>Open-plan offices</h3><p>Where "have you got a quick second?" arrives from behind you, mid-sentence, at walking pace.</p>
+      </li>
+      <li>
+        <svg viewBox="0 0 240 150" aria-hidden="true"><rect width="240" height="150" fill="#e58a68"/><path d="M120 0v26" stroke="#16161a" stroke-width="3"/><path d="M86 52q0-28 34-28t34 28z" fill="#16161a"/><path d="M86 52h68l34 60H52z" fill="#f0a98d"/><path d="M0 112h240v38H0z" fill="#7d220a"/><path d="M126 70h62l6 42h-74z" fill="#16161a"/><path d="M50 84h40v14q0 14-14 14H64q-14 0-14-14z" fill="#fff"/><path d="M90 88h5a7 7 0 0 1 0 15h-7" fill="none" stroke="#fff" stroke-width="5"/></svg>
+        <h3>Cafés and libraries</h3><p>The best power socket is never the seat with its back to a wall.</p>
+      </li>
+      <li>
+        <svg viewBox="0 0 240 150" aria-hidden="true"><rect width="240" height="150" fill="#d3cdc1"/><path d="M0 112h240v38H0z" fill="#7d220a"/><rect x="34" y="28" width="112" height="70" rx="5" fill="#16161a"/><path d="M80 98h20v14H80zM66 108h48v5H66z" fill="#26262b"/><path d="M168 74q0-12 12-12h34q12 0 12 12v34h-58z" fill="#b83711"/><path d="M160 104h74v10h-74zM192 114h10v36h-10z" fill="#16161a"/></svg>
+        <h3>Getting up for coffee</h3><p>The most common way a screen gets read is nobody being at it. Walk away and it goes dark on its own.</p>
+      </li>
+    </ul>
+  </div>
 </section>
 
-<!-- ── 03 Frames ───────────────────────────────────────────────────────── -->
-<section class="wrap" id="frames">
-  <hr>
-  <div class="cols">
-    <div><p class="sec-num"><span class="fig">03</span><span class="lbl">Frames</span></p></div>
+<section class="band">
+  <div class="in app">
     <div>
-      <h2 class="sec-title">Where your camera frames actually go.</h2>
-      <p class="sec-intro">
-        The part most tools would leave out of the marketing.
+      <h2>What it does while you work</h2>
+      <div class="feats">
+        <div><h3>A second face is one too many</h3><p>It hides the screen when it picks up someone behind you, even while you are still looking. Someone very far back can be missed. You can ignore people who are clearly turned away, or switch it off if you share a desk.</p></div>
+        <div><h3>Locks up after you leave</h3><p>Turn on Lock Windows when away, and the PC locks itself once nobody has been at the screen for 1 to 15 minutes while protecting. The last 20 seconds are counted down. Off by default.</p></div>
+        <div><h3>Steps aside for a call</h3><p>Right-click the tray icon to pause for 15 minutes or an hour. The camera is freed for your call, and protection starts again by itself. Until then, your screen is not protected.</p></div>
+        <div><h3>Breaks safely</h3><p>Camera unplugged, detector wedged, frames stopped arriving: every one of those hides the screen.</p></div>
+        <div><h3>Adjustable patience</h3><p>Five sensitivity steps, from "I fidget constantly" to "what is on this screen must not leave this room".</p></div>
+        <div><h3>Learns your face, not your identity</h3><p>Calibration works out your neutral head position. It has no idea who you are, and stores nothing that could work it out.</p></div>
+        <div><h3>Shows its working</h3><p>The status panel says whether frames stay in memory, and keeps a live count of any capture files erased.</p></div>
+        <div><h3>Lives in the tray</h3><p>Minimise it and it keeps working. An in-app mode blurs only its own window, if you would rather not cover the whole screen.</p></div>
+      </div>
+    </div>
+    <figure>
+      <div class="shots">
+        <img class="a" src="screenshots/home.png" width="747" height="1397" loading="lazy" alt="SafeScreen home panel: camera, sensitivity and shoulder-surfer settings, ready to start protection">
+        <img class="b" src="screenshots/protecting.png" width="648" height="986" loading="lazy" alt="SafeScreen while protecting: screen visible, head yaw and roll, frames held in memory">
+      </div>
+      <figcaption>The app itself: ready to start, and protecting. Newer settings are not shown.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="paper band" id="how">
+  <div class="in">
+    <h2>It measures the angle of your head</h2>
+    <p class="lead">
+      The Windows face detector reports six points on a face and never a head
+      angle. Those six points are enough to work the angle out.
+    </p>
+    <div class="how">
+      <div class="plan">
+        <svg id="plan" viewBox="0 0 400 330" role="img" aria-label="Your head from above. The screen hides when your nose points outside the 21 degree zone either side."></svg>
+        <label for="yaw2">Turn it from here too</label>
+        <input type="range" id="yaw2" min="-60" max="60" value="0">
+      </div>
+      <div class="maths">
+        <div><h3>Turning, from a cylinder</h3><p>Model the head as a cylinder, with the nose at the front and the ears at ±90°. Where the nose sits between the two ears, <i>t</i>, gives the angle directly.</p><code>yaw = atan((t − 0.5) × 2)</code></div>
+        <div><h3>Nodding, calibrated to you</h3><p>How far your nose sits below your eye line is a fact about your face, not your attention. SafeScreen learns your neutral value and measures the drift from it.</p><code>deviation = ratio − learned_neutral</code></div>
+        <div><h3>Weighted toward hiding</h3><p>By default one bad frame hides the screen, and four good ones in a row bring it back. Flickering to hidden is an annoyance. Flickering to visible is a privacy failure.</p><code>framesToProtect ≤ framesToReveal</code></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="night band" id="frames">
+  <div class="in">
+    <h2>Your camera frames stay in memory</h2>
+    <p class="lead">The obvious way to do this on Windows would save photographs of you, several times a second.</p>
+    <div class="routes">
+      <div class="route"><h3>The usual Flutter camera plugin</h3>
+        <ol><li><b>Webcam</b>one frame</li><li><b>JPEG file</b>written to disk</li><li><b>Pictures folder</b>indexed, thumbnailed</li><li><b>OneDrive</b>synced on many PCs</li></ol></div>
+      <div class="route ours"><h3>SafeScreen</h3>
+        <ol><li><b>Webcam</b>one frame</li><li><b>Memory</b>no file created</li><li><b>Detector</b>on your PC</li><li class="gap" aria-hidden="true"></li></ol></div>
+    </div>
+    <div class="prose">
+      <p>SafeScreen reads each frame through its own Media Foundation path, straight into memory. There is nothing to sync, index, snapshot, back up or recover.</p>
+      <p>The plugin stays only as a fallback, for PCs where in-memory capture will not start. There, files go to private temp storage, and each is overwritten and deleted as soon as it has been read. The status panel says which path is running. <a href="https://github.com/kv4u/safescreen/blob/main/SECURITY.md#how-camera-frames-are-handled">Full detail in SECURITY.md</a></p>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="scope">
+  <div class="in">
+    <h2>What it is not</h2>
+    <p class="lead">A privacy tool that overstates itself is worse than none at all.</p>
+    <ul class="nots">
+      <li><h3>Not a lock screen</h3><p>It authenticates nobody and will not stop someone using your keyboard. That is what <kbd>Win</kbd>+<kbd>L</kbd> is for. SafeScreen can lock Windows after you leave, but until then anyone can press Stop protection.</p></li>
+      <li><h3>Not watching the whole room</h3><p>It covers people behind you at normal sitting distance. A face that is tiny or turned away, such as someone across the room, may not be detected, even when you can see them in the preview.</p></li>
+      <li><h3>Not proof against camera effects</h3><p>Background blur can erase anyone behind you before SafeScreen sees the frame. It prefers a physical camera, and warns when the camera reports that blur or automatic framing is on.</p></li>
+      <li><h3>Not face recognition</h3><p>It knows a face is present and roughly where it points, not whose it is. Any second face it detects can trigger it, including one on a poster.</p></li>
+      <li><h3>Not hiding the taskbar on several monitors</h3><p>Every display is covered, mixed scaling included, but the taskbar can stay visible in a way it does not on a single display.</p></li>
+      <li><h3>Not signed</h3><p>Certificates cost more than this project has, so Windows SmartScreen will warn you. Verify the download instead.</p></li>
+    </ul>
+  </div>
+</section>
+
+<section class="get band" id="get">
+  <div class="in">
+    <div>
+      <h2>Download it, then check it</h2>
+      <p class="lead">
+        Every release is built by GitHub Actions from a tagged commit, never
+        uploaded from a developer's machine. It carries a provenance
+        attestation you can check against the repository.
       </p>
-
-      <div class="notice">
-        <h3>They never touch the disk. Here is how.</h3>
-        <p>
-          SafeScreen captures through its own Media Foundation path, reading each
-          frame straight into memory and handing it to the detector there. No file
-          is created at any point &mdash; nothing to sync, index, snapshot, back up
-          or recover.
-        </p>
-        <p>
-          That matters because the obvious way to do this on Windows is the wrong
-          one. The Flutter camera plugin has no streaming API: its only way to
-          produce a frame is to encode a JPEG to disk first, and by default that
-          lands in your <kbd>Pictures</kbd> folder &mdash; Search-indexed,
-          thumbnailed, and on most machines synced to OneDrive. A detector sampling
-          several times a second would upload thousands of photographs of you.
-        </p>
-        <p>
-          That plugin is kept only as a fallback, for machines where in-memory
-          capture will not start, because losing protection entirely would be
-          worse. There it writes to private temp storage instead of Pictures, and
-          each file is overwritten and deleted the instant it has been read. The
-          status console tells you which path is running.
-          <a href="https://github.com/kv4u/safescreen/blob/main/SECURITY.md#how-camera-frames-are-handled">Full detail in SECURITY.md &rarr;</a>
-        </p>
+      <div class="btns">
+        <a class="btn" href="https://github.com/kv4u/safescreen/releases/latest">Download for Windows</a>
+        <a class="btn line" href="https://github.com/kv4u/safescreen">Star on GitHub</a>
       </div>
     </div>
-  </div>
-</section>
-
-<!-- ── 04 Scope ────────────────────────────────────────────────────────── -->
-<section class="wrap" id="scope">
-  <hr>
-  <div class="cols">
-    <div><p class="sec-num"><span class="fig">04</span><span class="lbl">Scope</span></p></div>
     <div>
-      <h2 class="sec-title">What it is not.</h2>
-      <p class="sec-intro">A privacy tool that overstates itself is worse than none at all.</p>
-
-      <ul class="nots">
-        <li>
-          <span class="x">✗</span>
-          <b>Not a lock screen</b>
-          <span class="t">It authenticates nobody and will not stop someone using your keyboard. That is what <kbd>Win</kbd>+<kbd>L</kbd> is for. SafeScreen can lock Windows for you after you leave, but until then anyone can press Stop protection.</span>
-        </li>
-        <li>
-          <span class="x">✗</span>
-          <b>Not hiding your taskbar on multi-monitor</b>
-          <span class="t">Every display is covered, mixed-DPI included, but the window spanning them does not suppress the taskbar the way single-display fullscreen does.</span>
-        </li>
-        <li>
-          <span class="x">✗</span>
-          <b>Not watching the whole room</b>
-          <span class="t">It covers people behind you at normal sitting distance. A face that is tiny or turned away, such as someone across the room, may not be detected, even when you can see them in the preview.</span>
-        </li>
-        <li>
-          <span class="x">✗</span>
-          <b>Not proof against camera effects</b>
-          <span class="t">Background blur erases anyone behind you before SafeScreen sees the frame. It prefers a physical camera and warns otherwise. Windows Studio Effects applies to the hardware itself and cannot be avoided, so SafeScreen asks the camera and warns when blur or automatic framing is on.</span>
-        </li>
-        <li>
-          <span class="x">&#10007;</span>
-          <b>Not face recognition</b>
-          <span class="t">It knows a face is present and roughly where it points — not whose it is. Shoulder-surfer detection triggers on any second face it detects, including one on a poster.</span>
-        </li>
-        <li>
-          <span class="x">✗</span>
-          <b>Not signed</b>
-          <span class="t">Certificates cost more than this project has, so SmartScreen will warn you. Verify the checksum instead.</span>
-        </li>
-      </ul>
+      <div class="cmd"><div>Get the checksum, in PowerShell <button type="button">Copy</button></div><pre>Get-FileHash .\SafeScreen-windows-x64.zip -Algorithm SHA256</pre></div>
+      <div class="cmd"><div>Check where it was built, with GitHub CLI <button type="button">Copy</button></div><pre>gh attestation verify SafeScreen-windows-x64.zip --repo kv4u/safescreen</pre></div>
     </div>
   </div>
 </section>
+</main>
 
-<!-- ── 05 Verify ───────────────────────────────────────────────────────── -->
-<section class="wrap">
-  <hr>
-  <div class="cols">
-    <div><p class="sec-num"><span class="fig">05</span><span class="lbl">Verify</span></p></div>
-    <div>
-      <h2 class="sec-title">Check what you downloaded.</h2>
-      <p class="sec-intro">
-        Every release is built by GitHub Actions from a tagged commit — never
-        uploaded from a developer's machine — and carries a provenance
-        attestation you can check against this repository.
-      </p>
-      <div class="cmds">
-        <pre class="cmd"><span class="p">PS&gt; </span>Get-FileHash .\SafeScreen-windows-x64.zip -Algorithm SHA256</pre>
-        <pre class="cmd"><span class="p">$ </span>gh attestation verify SafeScreen-windows-x64.zip --repo kv4u/safescreen</pre>
-      </div>
-      <div class="actions">
-        <a class="btn btn-solid" href="https://github.com/kv4u/safescreen/releases/latest">Download for Windows</a>
-        <a class="btn" href="https://github.com/kv4u/safescreen">Star on GitHub</a>
-      </div>
-    </div>
-  </div>
-</section>
-
-<hr>
-<footer class="wrap">
-  <div class="row">
+<footer>
+  <div class="in">
     <a href="https://github.com/kv4u/safescreen">GitHub</a>
     <a href="https://github.com/kv4u/safescreen/blob/main/SECURITY.md">Security</a>
     <a href="https://github.com/kv4u/safescreen/blob/main/PRIVACY.md">Privacy</a>
     <a href="https://github.com/kv4u/safescreen/issues">Issues</a>
-    <span class="spacer"></span>
-    <span>MIT — no warranty, no telemetry, no server.</span>
+    <span>MIT licence. No warranty, no telemetry, no server.</span>
   </div>
 </footer>
 
 <script>
 (function () {
   'use strict';
+  // The same rules as GazeDetectorService at the app's default sensitivity
+  // (0.75): a 21.25 degree limit, one bad frame hides, four good ones reveal.
+  var MAX_YAW = 21.25, TO_REVEAL = 4, TICK_MS = 190;
+  var REASONS = { away: 'Looking away', none: 'No one detected', many: 'Someone else is looking' };
 
-  // ── A faithful port of GazeDetectorService ────────────────────────────
-  // Same asymmetry as the real thing: one disqualifying frame protects,
-  // FRAMES_TO_REVEAL consecutive good ones reveal.
-  var FRAMES_TO_REVEAL = 3;
-  var TICK_MS = 190;
+  function $(id) { return document.getElementById(id); }
+  var still = matchMedia('(prefers-reduced-motion: reduce)');
+  var target = 0, yaw = 0, gone = false, visitor = false;
+  var good = 0, visible = false;           // fails closed, like the app
+  var goneAt = 0, visitorAt = 0;           // 0 to 1, for the drawing only
 
-  var screenEl  = document.getElementById('screen');
-  var rail      = document.getElementById('rail');
-  var stateText = document.getElementById('stateText');
-  var frameText = document.getElementById('frameText');
-  var whyEl     = document.getElementById('why');
-  var bars      = document.getElementById('bars').children;
-
-  var REASONS = {
-    lookedAway:    'Looking away',
-    noFace:        'No one detected',
-    multipleFaces: 'Someone else is looking',
-    unfocused:     'No one detected'
-  };
-
-  var attentive = 0;
-  var visible = false;          // fails closed, exactly like the app
-  var forced = null;
-  var forcedUntil = 0;
-  var present = true;           // leaving the window is the real "look away"
-  var onScreen = true;
-
-  // document.hasFocus() is deliberately NOT consulted. It reports false in
-  // enough legitimate situations (automation, embedded views, focus parked in
-  // browser chrome) that gating on it can strand a visitor in front of a
-  // permanently black rectangle, which teaches them nothing.
-  function attentiveNow() {
-    return present && onScreen && !document.hidden;
+  // ── Drawing ───────────────────────────────────────────────────────────
+  // Points sit on a cylinder, so the picture obeys the formula on the page:
+  // nose position between the ears = 0.5 + tan(yaw) / 2.
+  function head(x, y, s, deg, skin, hair, shirt, tag) {
+    var r = deg * Math.PI / 180;
+    function at(az) { return 42 * Math.sin(r + az * Math.PI / 180); }
+    function near(az) { return Math.cos(r + az * Math.PI / 180) > 0.12; }
+    var el = at(-90), er = at(90), l = at(-24), n = at(0), rr = at(24);
+    var o = '<g transform="translate(' + x + ' ' + y + ') scale(' + s + ')">';
+    o += '<path d="M-92 150q4-62 62-70h60q58 8 62 70z" fill="' + shirt + '"/>';
+    o += '<path d="M-17 40h34v38q-17 16-34 0z" fill="' + skin + '"/><path d="M-17 48h34v14q-17 14-34 0z" fill="#0003"/>';
+    o += '<ellipse cx="' + el + '" cy="4" rx="8" ry="13" fill="' + skin + '"/><ellipse cx="' + er + '" cy="4" rx="8" ry="13" fill="' + skin + '"/>';
+    o += '<path d="M-42-6a42 48 0 0 1 84 0q0 62-42 64-42-2-42-64z" fill="' + skin + '"/>';
+    o += '<path d="M-45 0q-4-60 45-60t45 60q-4-22-' + (12 - n * .3) + '-30-34 10-66 2-9 8-12 28z" fill="' + hair + '"/>';
+    [[l, -24], [rr, 24]].forEach(function (e) {
+      if (near(e[1])) o += '<ellipse cx="' + e[0] + '" cy="0" rx="4.2" ry="4.8" fill="#16161a"/><path d="M' + (e[0] - 8) + '-12q8-5 16 0" stroke="' + hair + '" stroke-width="3" fill="none"/>';
+    });
+    o += '<path d="M' + n * .92 + ' 2l' + (n >= 0 ? 5 : -5) + ' 17q-5 4-10 0" fill="none" stroke="#0005" stroke-width="2.5" stroke-linejoin="round"/>';
+    o += '<path d="M' + (n * .8 - 10) + ' 34q10 6 20 0" fill="none" stroke="#5b2415" stroke-width="3" stroke-linecap="round"/>';
+    o += '<rect x="-60" y="-68" width="120" height="136" fill="none" stroke="#fff" stroke-width="' + 2.5 / s + '"/>';
+    if (tag) [[l, 0], [rr, 0], [n, 16], [n * .8, 36], [el, 4], [er, 4]].forEach(function (p) {
+      o += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="4.5" fill="#ff5a26" stroke="#fff" stroke-width="1.8"/>';
+    });
+    return o + '</g>';
   }
 
-  function render(reason) {
-    screenEl.setAttribute('data-state', visible ? 'visible' : 'protected');
-    rail.classList.toggle('protected', !visible);
-    stateText.textContent = visible ? 'Visible' : 'Protected';
-    if (!visible && reason) whyEl.textContent = REASONS[reason] || 'Protected';
+  function draw() {
+    var o = '<rect width="320" height="200" fill="#cfc8bb"/><rect x="22" y="18" width="82" height="84" fill="#eef3f2"/>' +
+      '<path d="M22 78q26-22 46-8t36-10v42H22z" fill="#9fb3aa"/><path d="M61 18h4v84h-4zM22 58h82v4H22z" fill="#a89f8f"/>' +
+      '<path d="M226 0h94v200h-94z" fill="#b9b09f"/>';
+    if (visitorAt > 0) o += head(262 + (1 - visitorAt) * 110, 82, .62, -8, '#e0ab88', '#7a4a24', '#16161a', false);
+    if (goneAt < 1) o += head(158 - goneAt * 260, 104, 1, yaw, '#b27a55', '#231a16', '#e9e4da', true);
+    $('cam').innerHTML = o;
 
-    var filled = visible ? FRAMES_TO_REVEAL : attentive;
-    frameText.textContent = filled + '/' + FRAMES_TO_REVEAL + ' frames';
-    for (var i = 0; i < bars.length; i++) {
-      bars[i].className = i < filled ? 'on' : '';
-    }
+    var r = yaw * Math.PI / 180, m = MAX_YAW * Math.PI / 180, R = 205;
+    var cx = 200, cy = 262, ok = Math.abs(yaw) <= MAX_YAW;
+    function p(a, d) { return (cx + d * Math.sin(a)).toFixed(1) + ' ' + (cy - d * Math.cos(a)).toFixed(1); }
+    $('plan').innerHTML =
+      '<path d="M' + cx + ' ' + cy + 'L' + p(-m, R) + 'A' + R + ' ' + R + ' 0 0 1 ' + p(m, R) + 'z" fill="#ffd9cb"/>' +
+      '<rect x="100" y="22" width="200" height="14" rx="3" fill="#16161a"/><text x="200" y="14" text-anchor="middle" font-size="15" fill="#4b4843">Your screen</text>' +
+      '<path d="M' + cx + ' ' + cy + 'L' + p(r, 172) + '" stroke="' + (ok ? '#b83711' : '#16161a') + '" stroke-width="4" stroke-dasharray="' + (ok ? 'none' : '9 7') + '"/>' +
+      '<g transform="rotate(' + yaw + ' ' + cx + ' ' + cy + ')"><path d="M188 212l12-19 12 19z" fill="#b27a55"/><ellipse cx="152" cy="262" rx="8" ry="12" fill="#b27a55"/><ellipse cx="248" cy="262" rx="8" ry="12" fill="#b27a55"/><circle cx="200" cy="260" r="48" fill="#231a16"/></g>' +
+      '<text x="30" y="84" font-size="15" fill="#4b4843">Hidden</text><text x="370" y="84" text-anchor="end" font-size="15" fill="#4b4843">Hidden</text>' +
+      '<text x="200" y="266" text-anchor="middle" font-size="19" font-weight="600" fill="#fff">' + Math.round(yaw) + '°</text>';
+    $('deg').textContent = Math.round(yaw) + '°';
   }
 
+  var running = false;
+  function step() {
+    var ty = target, tg = gone ? 1 : 0, tv = visitor ? 1 : 0;
+    var k = still.matches ? 1 : .2;
+    yaw += (ty - yaw) * k; goneAt += (tg - goneAt) * k; visitorAt += (tv - visitorAt) * k;
+    var done = Math.abs(ty - yaw) < .2 && Math.abs(tg - goneAt) < .005 && Math.abs(tv - visitorAt) < .005;
+    if (done) { yaw = ty; goneAt = tg; visitorAt = tv; }
+    draw();
+    running = !done;
+    if (running) requestAnimationFrame(step);
+  }
+  function move() {
+    $('look').setAttribute('aria-pressed', Math.abs(target) > MAX_YAW);
+    $('leave').setAttribute('aria-pressed', gone);
+    $('visit').setAttribute('aria-pressed', visitor);
+    if (!running) { running = true; requestAnimationFrame(step); }
+  }
+
+  // ── Decision ──────────────────────────────────────────────────────────
   function tick() {
-    if (forced && Date.now() > forcedUntil) forced = null;
+    var reason = null;
+    if (gone) reason = 'none';
+    else if (visitor) reason = 'many';
+    else if (Math.abs(yaw) > MAX_YAW) reason = 'away';
+    if (document.hidden) reason = 'away';
 
-    var reason = forced;
-    if (!reason && !attentiveNow()) reason = 'unfocused';
+    if (reason) { good = 0; visible = false; }
+    else { good = Math.min(TO_REVEAL, good + 1); if (good >= TO_REVEAL) visible = true; }
 
-    if (reason) {
-      attentive = 0;
-      visible = false;          // one bad frame is enough
-    } else {
-      attentive++;
-      if (attentive >= FRAMES_TO_REVEAL) visible = true;
-    }
-    render(reason);
+    $('screen').setAttribute('data-state', visible ? 'visible' : 'protected');
+    if (reason && $('why').textContent !== REASONS[reason]) $('why').textContent = REASONS[reason];
+    Array.prototype.forEach.call($('bars').querySelectorAll('i'), function (b, i) { b.className = i < good ? 'on' : ''; });
+    $('goodText').textContent = good + ' of ' + TO_REVEAL + ' good frames';
   }
 
-  Array.prototype.forEach.call(document.querySelectorAll('.trig'), function (btn) {
-    btn.addEventListener('click', function () {
-      forced = btn.getAttribute('data-r');
-      forcedUntil = Date.now() + 3200;   // long enough to actually read
-      tick();
+  function turn(v) { target = v; $('yaw').value = v; $('yaw2').value = v; move(); }
+  $('yaw').addEventListener('input', function () { turn(+this.value); });
+  $('yaw2').addEventListener('input', function () { turn(+this.value); });
+  $('look').addEventListener('click', function () { turn(Math.abs(target) > MAX_YAW ? 0 : 45); });
+  $('leave').addEventListener('click', function () { gone = !gone; if (gone) visitor = false; move(); });
+  $('visit').addEventListener('click', function () { visitor = !visitor; if (visitor) gone = false; move(); });
+
+  Array.prototype.forEach.call(document.querySelectorAll('.cmd button'), function (b) {
+    b.addEventListener('click', function () {
+      var pre = b.closest('.cmd').querySelector('pre');
+      function say(t) { b.textContent = t; setTimeout(function () { b.textContent = 'Copy'; }, 1800); }
+      function select() { getSelection().selectAllChildren(pre); say('Selected'); }
+      if (!navigator.clipboard) return select();
+      navigator.clipboard.writeText(pre.textContent).then(function () { say('Copied'); }, select);
     });
   });
 
-  document.addEventListener('mouseleave', function () { present = false; tick(); });
-  window.addEventListener('blur',  function () { present = false; tick(); });
-  document.addEventListener('visibilitychange', tick);
-
-  ['mouseenter', 'mousemove', 'scroll', 'touchstart', 'keydown'].forEach(function (evt) {
-    window.addEventListener(evt, function () { present = true; }, { passive: true });
-  });
-  window.addEventListener('focus', function () { present = true; });
-
-  if ('IntersectionObserver' in window) {
-    new IntersectionObserver(function (entries) {
-      onScreen = entries[0].isIntersecting;
-    }, { threshold: .2 }).observe(screenEl);
-  }
-
-  render(null);
+  draw();
   setInterval(tick, TICK_MS);
 })();
 </script>
-
 </body>
 </html>
