@@ -9,17 +9,19 @@
 <meta property="og:title" content="SafeScreen">
 <meta property="og:description" content="Your screen goes dark when you look away. Open-source privacy screen protector for Windows.">
 <meta property="og:type" content="website">
-<meta name="theme-color" content="#b83711">
+<meta name="theme-color" content="#ece8e0">
 
 <style>
-/* Colours come from the app: its ink, its paper and its signal red. The red is
-   a field here, not an accent, so the black monitor is what stands out.
+/* Colours come from the app: its ink, its paper and its signal red. Large areas
+   stay paper or ink. Red is only for small signals, never a background: a full
+   field of it was hard on the eyes.
    No web fonts and no scripts from elsewhere: this page makes no third-party
    requests, like the app it describes. */
 :root {
   color-scheme: light;
   --red: #b83711;
-  --desk: #7d220a;
+  --desk: #dcd6ca;
+  --sage: #b4c3bb;
   --ink: #16161a;
   --soft: #4b4843;
   --paper: #ece8e0;
@@ -48,15 +50,15 @@ kbd, code { font-family: var(--mono); font-size: .88em; }
 .btn {
   display: inline-flex; align-items: center; min-height: 50px; padding: 10px 24px;
   font: 600 1rem/1.2 var(--text); text-decoration: none; border-radius: 6px;
-  background: #fff; color: var(--ink); border: 2px solid #fff; transition: background .15s, color .15s;
+  background: var(--ink); color: #fff; border: 2px solid var(--ink); transition: background .15s, color .15s;
 }
-.btn:hover { background: var(--ink); border-color: var(--ink); color: #fff; }
-.btn.line { background: transparent; color: #fff; border-color: #ffffff8c; }
-.btn.line:hover { background: #fff; border-color: #fff; color: var(--ink); }
+.btn:hover { background: #3b3b43; border-color: #3b3b43; }
+.btn.line { background: transparent; color: var(--ink); border-color: #16161a80; }
+.btn.line:hover { background: #fff; border-color: var(--ink); }
 .btns { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
 
 /* Header and hero */
-.hero { background: var(--red); color: #fff; }
+.hero { background: var(--paper); }
 nav { display: flex; align-items: center; gap: 4px 26px; padding-block: 18px; font-size: .97rem; }
 nav a { text-decoration: none; padding-block: 8px; }
 nav a:hover { text-decoration: underline; }
@@ -100,20 +102,20 @@ nav .logo { display: flex; align-items: center; gap: 10px; margin-right: auto; f
 .rig p { font-size: .95rem; margin-top: 6px; }
 input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 44px; margin: 4px 0 0; background: none; cursor: grab; }
 /* The pale stretch is the 21.25 degrees either side that count as attentive. */
-input[type=range]::-webkit-slider-runnable-track { height: 14px; border-radius: 7px; background: linear-gradient(90deg, var(--black) 32.3%, #ffd9cb 32.3% 67.7%, var(--black) 67.7%); }
-input[type=range]::-moz-range-track { height: 14px; border-radius: 7px; background: linear-gradient(90deg, var(--black) 32.3%, #ffd9cb 32.3% 67.7%, var(--black) 67.7%); }
+input[type=range]::-webkit-slider-runnable-track { height: 14px; border-radius: 7px; background: linear-gradient(90deg, var(--ink) 32.3%, var(--sage) 32.3% 67.7%, var(--ink) 67.7%); }
+input[type=range]::-moz-range-track { height: 14px; border-radius: 7px; background: linear-gradient(90deg, var(--ink) 32.3%, var(--sage) 32.3% 67.7%, var(--ink) 67.7%); }
 input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 32px; height: 32px; margin-top: -9px; border-radius: 50%; background: #fff; border: 7px solid var(--red); box-shadow: 0 2px 5px #0006; }
 input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 7px solid var(--red); }
 .acts { display: grid; gap: 8px; }
 .acts button {
   min-height: 46px; padding: 8px 16px; text-align: left; font: 600 .98rem var(--text); cursor: pointer;
-  color: #fff; background: #ffffff1f; border: 1px solid #ffffff59; border-radius: 6px;
+  color: var(--ink); background: #ffffff80; border: 1px solid #16161a40; border-radius: 6px;
 }
-.acts button:hover { background: #ffffff38; }
-.acts button[aria-pressed=true] { background: #fff; color: var(--ink); border-color: #fff; }
+.acts button:hover { background: #fff; }
+.acts button[aria-pressed=true] { background: var(--ink); color: #fff; border-color: var(--ink); }
 .count { display: flex; align-items: center; gap: 5px; margin-top: 12px; font-size: .95rem; }
-.count i { width: 26px; height: 8px; border-radius: 2px; background: #ffffff33; }
-.count i.on { background: #fff; }
+.count i { width: 26px; height: 8px; border-radius: 2px; background: #16161a2e; }
+.count i.on { background: var(--ink); }
 .count span { margin-left: 8px; }
 
 /* Facts */
@@ -129,7 +131,7 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 
 
 .app { display: grid; grid-template-columns: 7fr 5fr; gap: 64px; align-items: start; }
 .feats { display: grid; grid-template-columns: 1fr 1fr; gap: 34px 40px; margin-top: 40px; }
-.shots { background: var(--red); border-radius: 10px; height: 100%; min-height: 560px; max-height: 760px; position: relative; overflow: hidden; }
+.shots { background: var(--desk); border-radius: 10px; height: 100%; min-height: 560px; max-height: 760px; position: relative; overflow: hidden; }
 .shots img { position: absolute; width: 74%; height: auto; }
 .shots .a { left: 3%; top: 26px; }
 .shots .b { right: 1%; bottom: -20px; width: 62%; }
@@ -153,7 +155,7 @@ figcaption { margin-top: 12px; font-size: .95rem; color: var(--soft); }
 .route li { flex: 1; padding: 18px 16px 18px 34px; background: #2a2a2f; clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 50%, calc(100% - 18px) 100%, 0 100%, 18px 50%); font-size: 1rem; line-height: 1.35; }
 .route li:first-child { padding-left: 20px; clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 50%, calc(100% - 18px) 100%, 0 100%); }
 .route li b { display: block; }
-.route.ours li { background: var(--red); }
+.route.ours li { background: var(--paper); color: var(--ink); }
 .route li.gap { visibility: hidden; }
 .night .prose { display: grid; grid-template-columns: 1fr 1fr; gap: 24px 56px; margin-top: 44px; color: #d6d1c7; }
 
@@ -161,17 +163,16 @@ figcaption { margin-top: 12px; font-size: .95rem; color: var(--soft); }
 .nots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 36px 48px; margin: 44px 0 0; padding: 0; list-style: none; }
 
 /* Download */
-.get { background: var(--red); color: #fff; }
+.get { background: var(--paper); }
 .get .in { display: grid; grid-template-columns: 1fr 1fr; gap: 40px 64px; align-items: start; }
-.get .lead { color: #fff; }
-.cmd { background: var(--black); border-radius: 8px; padding: 16px 18px; margin-top: 14px; }
+.cmd { background: var(--black); color: #fff; border-radius: 8px; padding: 16px 18px; margin-top: 14px; }
 .cmd:first-child { margin-top: 0; }
 .cmd div { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: .95rem; }
-.cmd pre { margin: 6px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; font: .9rem/1.5 var(--mono); color: #ffd9cb; }
+.cmd pre { margin: 6px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; font: .9rem/1.5 var(--mono); color: #dfe6e1; }
 .cmd button { min-height: 44px; padding: 0 14px; font: 600 .92rem var(--text); color: #fff; background: #2a2a2f; border: 0; border-radius: 5px; cursor: pointer; }
 .cmd button:hover { background: #44444b; }
 
-footer { background: var(--desk); color: #fff; font-size: .95rem; }
+footer { background: var(--ink); color: #fff; font-size: .95rem; }
 footer .in { display: flex; flex-wrap: wrap; gap: 6px 26px; padding-block: 24px; }
 footer a { padding-block: 8px; }
 footer span { margin-left: auto; padding-block: 8px; }
@@ -301,19 +302,19 @@ footer span { margin-left: auto; padding-block: 8px; }
     </p>
     <ul class="where">
       <li>
-        <svg viewBox="0 0 240 150" aria-hidden="true"><rect width="240" height="150" fill="#b83711"/><rect x="24" y="22" width="86" height="58" rx="14" fill="#ffd9cb"/><path d="M24 64q24-16 46-6t40-8v16a14 14 0 0 1-14 14H38a14 14 0 0 1-14-14z" fill="#e58a68"/><rect x="140" y="22" width="86" height="58" rx="14" fill="#ffd9cb"/><path d="M140 56q30 12 50 2t36 2v6a14 14 0 0 1-14 14h-58a14 14 0 0 1-14-14z" fill="#e58a68"/><path d="M0 150V96q0-10 10-10h34q10 0 12 10l10 54z" fill="#7d220a"/><path d="M96 116h122v7H96z" fill="#16161a"/><path d="M118 74h66l8 42h-66z" fill="#16161a"/><path d="M204 123h8v27h-8z" fill="#7d220a"/></svg>
+        <svg viewBox="0 0 240 150" aria-hidden="true"><rect width="240" height="150" fill="#91a19a"/><rect x="24" y="22" width="86" height="58" rx="14" fill="#f4f0e7"/><path d="M24 64q24-16 46-6t40-8v16a14 14 0 0 1-14 14H38a14 14 0 0 1-14-14z" fill="#cbbba0"/><rect x="140" y="22" width="86" height="58" rx="14" fill="#f4f0e7"/><path d="M140 56q30 12 50 2t36 2v6a14 14 0 0 1-14 14h-58a14 14 0 0 1-14-14z" fill="#cbbba0"/><path d="M0 150V96q0-10 10-10h34q10 0 12 10l10 54z" fill="#55625d"/><path d="M96 116h122v7H96z" fill="#16161a"/><path d="M118 74h66l8 42h-66z" fill="#16161a"/><path d="M204 123h8v27h-8z" fill="#55625d"/></svg>
         <h3>Trains and planes</h3><p>A tray table is not a private office, and the person opposite has an excellent viewing angle.</p>
       </li>
       <li>
-        <svg viewBox="0 0 240 150" aria-hidden="true"><rect width="240" height="150" fill="#16161a"/><path d="M0 0h240v34H0z" fill="#26262b"/><path d="M20 14h54v7H20zM93 14h54v7H93zM166 14h54v7h-54z" fill="#ffd9cb"/><path d="M0 112h240v8H0z" fill="#b83711"/><g fill="#ece8e0"><path d="M18 66h56v36H18zM92 66h56v36H92zM166 66h56v36h-56z"/><path d="M42 102h8v10h-8zM116 102h8v10h-8zM190 102h8v10h-8z"/></g><circle cx="120" cy="104" r="15" fill="#b83711"/><path d="M92 150q0-28 28-28t28 28z" fill="#e58a68"/></svg>
+        <svg viewBox="0 0 240 150" aria-hidden="true"><rect width="240" height="150" fill="#16161a"/><path d="M0 0h240v34H0z" fill="#26262b"/><path d="M20 14h54v7H20zM93 14h54v7H93zM166 14h54v7h-54z" fill="#f4f0e7"/><path d="M0 112h240v8H0z" fill="#91a19a"/><g fill="#ece8e0"><path d="M18 66h56v36H18zM92 66h56v36H92zM166 66h56v36h-56z"/><path d="M42 102h8v10h-8zM116 102h8v10h-8zM190 102h8v10h-8z"/></g><circle cx="120" cy="104" r="15" fill="#6b4a36"/><path d="M92 150q0-28 28-28t28 28z" fill="#b83711"/></svg>
         <h3>Open-plan offices</h3><p>Where "have you got a quick second?" arrives from behind you, mid-sentence, at walking pace.</p>
       </li>
       <li>
-        <svg viewBox="0 0 240 150" aria-hidden="true"><rect width="240" height="150" fill="#e58a68"/><path d="M120 0v26" stroke="#16161a" stroke-width="3"/><path d="M86 52q0-28 34-28t34 28z" fill="#16161a"/><path d="M86 52h68l34 60H52z" fill="#f0a98d"/><path d="M0 112h240v38H0z" fill="#7d220a"/><path d="M126 70h62l6 42h-74z" fill="#16161a"/><path d="M50 84h40v14q0 14-14 14H64q-14 0-14-14z" fill="#fff"/><path d="M90 88h5a7 7 0 0 1 0 15h-7" fill="none" stroke="#fff" stroke-width="5"/></svg>
+        <svg viewBox="0 0 240 150" aria-hidden="true"><rect width="240" height="150" fill="#cbbba0"/><path d="M120 0v26" stroke="#16161a" stroke-width="3"/><path d="M86 52q0-28 34-28t34 28z" fill="#16161a"/><path d="M86 52h68l34 60H52z" fill="#dfd1b8"/><path d="M0 112h240v38H0z" fill="#55625d"/><path d="M126 70h62l6 42h-74z" fill="#16161a"/><path d="M50 84h40v14q0 14-14 14H64q-14 0-14-14z" fill="#fff"/><path d="M90 88h5a7 7 0 0 1 0 15h-7" fill="none" stroke="#fff" stroke-width="5"/></svg>
         <h3>Cafés and libraries</h3><p>The best power socket is never the seat with its back to a wall.</p>
       </li>
       <li>
-        <svg viewBox="0 0 240 150" aria-hidden="true"><rect width="240" height="150" fill="#d3cdc1"/><path d="M0 112h240v38H0z" fill="#7d220a"/><rect x="34" y="28" width="112" height="70" rx="5" fill="#16161a"/><path d="M80 98h20v14H80zM66 108h48v5H66z" fill="#26262b"/><path d="M168 74q0-12 12-12h34q12 0 12 12v34h-58z" fill="#b83711"/><path d="M160 104h74v10h-74zM192 114h10v36h-10z" fill="#16161a"/></svg>
+        <svg viewBox="0 0 240 150" aria-hidden="true"><rect width="240" height="150" fill="#d3cdc1"/><path d="M0 112h240v38H0z" fill="#55625d"/><rect x="34" y="28" width="112" height="70" rx="5" fill="#16161a"/><path d="M80 98h20v14H80zM66 108h48v5H66z" fill="#26262b"/><path d="M168 74q0-12 12-12h34q12 0 12 12v34h-58z" fill="#b83711"/><path d="M160 104h74v10h-74zM192 114h10v36h-10z" fill="#16161a"/></svg>
         <h3>Getting up for coffee</h3><p>The most common way a screen gets read is nobody being at it. Walk away and it goes dark on its own.</p>
       </li>
     </ul>
@@ -483,7 +484,7 @@ footer span { margin-left: auto; padding-block: 8px; }
     var cx = 200, cy = 262, ok = Math.abs(yaw) <= MAX_YAW;
     function p(a, d) { return (cx + d * Math.sin(a)).toFixed(1) + ' ' + (cy - d * Math.cos(a)).toFixed(1); }
     $('plan').innerHTML =
-      '<path d="M' + cx + ' ' + cy + 'L' + p(-m, R) + 'A' + R + ' ' + R + ' 0 0 1 ' + p(m, R) + 'z" fill="#ffd9cb"/>' +
+      '<path d="M' + cx + ' ' + cy + 'L' + p(-m, R) + 'A' + R + ' ' + R + ' 0 0 1 ' + p(m, R) + 'z" fill="#dfe6e1"/>' +
       '<rect x="100" y="22" width="200" height="14" rx="3" fill="#16161a"/><text x="200" y="14" text-anchor="middle" font-size="15" fill="#4b4843">Your screen</text>' +
       '<path d="M' + cx + ' ' + cy + 'L' + p(r, 172) + '" stroke="' + (ok ? '#b83711' : '#16161a') + '" stroke-width="4" stroke-dasharray="' + (ok ? 'none' : '9 7') + '"/>' +
       '<g transform="rotate(' + yaw + ' ' + cx + ' ' + cy + ')"><path d="M188 212l12-19 12 19z" fill="#b27a55"/><ellipse cx="152" cy="262" rx="8" ry="12" fill="#b27a55"/><ellipse cx="248" cy="262" rx="8" ry="12" fill="#b27a55"/><circle cx="200" cy="260" r="48" fill="#231a16"/></g>' +
