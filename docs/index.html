@@ -72,8 +72,8 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-.wrap { max-width: 1140px; margin: 0 auto; padding: 0 28px; }
-@media (max-width: 640px) { .wrap { padding: 0 18px; } }
+.wrap { max-width: 1140px; margin: 0 auto; padding-inline: 28px; }
+@media (max-width: 640px) { .wrap { padding-inline: 18px; } }
 
 a { color: var(--ink); text-decoration-color: var(--rule); text-underline-offset: 3px; }
 a:hover { color: var(--signal); text-decoration-color: var(--signal); }
@@ -141,7 +141,7 @@ hr { border: 0; border-top: 1px solid var(--rule); margin: 0; }
 .demo-sec { padding-top: var(--s6); }
 
 /* ── Section scaffolding ─────────────────────────────────────────────── */
-section { padding: var(--s7) 0; }
+section { padding-bottom: var(--s7); }
 /* Section marker: a large marginal figure over a small label. Replaces a "§",
    which signalled "technical document" only to readers who already knew the
    glyph and read as noise to everyone else. This also gives the narrow rail
@@ -290,7 +290,7 @@ section { padding: var(--s7) 0; }
 
 /* ── ASCII pipeline ──────────────────────────────────────────────────── */
 .ascii {
-  margin: 0; padding: 22px; background: var(--card);
+  margin: var(--s4) 0 0; padding: 22px; background: var(--card);
   border: 1px solid var(--rule2); overflow-x: auto;
   font-size: 12.5px; line-height: 1.62; color: var(--ink2);
 }
@@ -319,7 +319,7 @@ pre.cmd {
 pre.cmd .p { color: #6d6a64; user-select: none; }
 
 /* ── Footer ──────────────────────────────────────────────────────────── */
-footer { padding: 30px 0 54px; font-size: 12px; color: var(--mute); }
+footer { padding-block: 30px 54px; font-size: 12px; color: var(--mute); }
 footer .row { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: baseline; }
 footer a { text-decoration: none; color: var(--mute); letter-spacing: .06em; text-transform: uppercase; }
 footer a:hover { color: var(--signal); }
