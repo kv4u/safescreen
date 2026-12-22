@@ -131,6 +131,8 @@ class _SafeScreenHomeState extends State<SafeScreenHome>
 
   bool _ignoreFacingAway = SettingsService.instance.ignoreOnlookersFacingAway;
 
+  int _lockAfterMinutes = SettingsService.instance.lockAfterMinutes;
+
   /// Name of the camera that will be used, shown in the spec table so the user
   /// can see which device this is about before granting it their face.
   String? _cameraName;
@@ -619,6 +621,45 @@ class _SafeScreenHomeState extends State<SafeScreenHome>
             ],
           ),
           if (Platform.isWindows) ...[
+            const SizedBox(height: S.x3),
+            const Rule(faint: true),
+            const SizedBox(height: S.x3),
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('LOCK WINDOWS WHEN AWAY', style: T.label),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Lock the PC, like Win+L, once nobody has been at '
+                        'the screen for this long while protecting.',
+                        style: T.body.copyWith(fontSize: 11),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: S.x3),
+                DropdownButton<int>(
+                  value: _lockAfterMinutes,
+                  dropdownColor: C.paper,
+                  style: T.body,
+                  items: [
+                    for (final int m in SettingsService.lockAfterChoices)
+                      DropdownMenuItem<int>(
+                        value: m,
+                        child: Text(m == 0 ? 'Off' : '$m min'),
+                      ),
+                  ],
+                  onChanged: (int? m) {
+                    if (m == null) return;
+                    setState(() => _lockAfterMinutes = m);
+                    SettingsService.instance.setLockAfterMinutes(m);
+                  },
+                ),
+              ],
+            ),
             const SizedBox(height: S.x3),
             const Rule(faint: true),
             const SizedBox(height: S.x3),

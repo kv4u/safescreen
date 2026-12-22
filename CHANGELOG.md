@@ -6,6 +6,12 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Lock Windows when away.** An optional setting that locks the PC, like
+  Win+L, once nobody has been at the screen for 1 to 15 minutes while
+  protecting. The black screen counts down the last 20 seconds. Off by default.
+
 ## [1.0.6] — 2026-12-21
 
 ### Fixed

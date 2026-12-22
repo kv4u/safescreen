@@ -92,7 +92,8 @@ distance but [not necessarily someone far back](#distant-onlookers).
 
 - **Anyone with access to your machine.** SafeScreen is not a lock screen. It
   does not require authentication and it will not stop someone who can use your
-  keyboard. Use Windows' own lock (`Win`+`L`) for that.
+  keyboard. Use Windows' own lock (`Win`+`L`) for that, or see
+  [Locking Windows when away](#lock-when-away).
 - **Screen capture, remote desktop, or screenshots.** The blackout is a normal
   window. It does not set `WDA_MONITOR` and does not interfere with capture
   APIs.
@@ -112,6 +113,21 @@ still be missed, and **this fails silently:** the panel goes on reading
 "Watching". No exact distance has been measured, and it depends on your camera
 and lighting. Treat shoulder-surfer detection as cover for people behind you at
 normal sitting distance, not for the whole room.
+
+### Locking Windows when away
+
+<a id="lock-when-away"></a>Anyone can press **Stop protection** on the black
+screen. With **Lock Windows when away** on, SafeScreen locks the Windows session
+once nobody has been at the screen for the chosen time, with a countdown for the
+last 20 seconds. It is off by default, and it is a backstop, not a replacement
+for `Win`+`L`:
+
+- Until the time is up, the PC is not locked.
+- Any face near the screen counts as someone being there, because SafeScreen
+  does not know whose face it is.
+- If the camera cannot see, for example while it is disconnected, the wait
+  starts again. The screen stays black, but Windows is not locked.
+- After locking once, it does not lock again until it has seen a face.
 
 ### Ignoring people who are turned away is a trade-off
 

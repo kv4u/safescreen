@@ -11,12 +11,14 @@ import 'package:flutter/material.dart';
 import 'package:screen_retriever/screen_retriever.dart';
 import 'package:window_manager/window_manager.dart';
 
+import '../services/absence_lock.dart';
 import '../services/app_exit.dart';
 import '../services/camera_effects.dart';
 import '../services/camera_gaze_service.dart';
 import '../services/display_geometry.dart';
 import '../services/gaze_detector_service.dart';
 import '../services/head_pose_estimator.dart';
+import '../services/session_lock.dart';
 import '../services/settings_service.dart';
 import '../theme/tokens.dart';
 
@@ -31,6 +33,11 @@ class _ProtectionActiveScreenState extends State<ProtectionActiveScreen>
     with WindowListener {
   late final GazeDetectorService _gazeDetector;
   late final CameraGazeService _cameraGazeService;
+
+  late final AbsenceLock _absenceLock;
+
+  /// Windows refused to lock. Said on screen, since the user is relying on it.
+  bool _lockFailed = false;
 
   bool _isStarting = true;
   String? _error;
@@ -68,6 +75,9 @@ class _ProtectionActiveScreenState extends State<ProtectionActiveScreen>
       sensitivity: settings.sensitivity,
       detectShoulderSurfers: settings.detectShoulderSurfers,
       ignoreOnlookersFacingAway: settings.ignoreOnlookersFacingAway,
+    );
+    _absenceLock = AbsenceLock(
+      after: Duration(minutes: settings.lockAfterMinutes),
     );
     _cameraGazeService = CameraGazeService(
       gazeDetector: _gazeDetector,
@@ -112,6 +122,11 @@ class _ProtectionActiveScreenState extends State<ProtectionActiveScreen>
 
   void _checkForStateDrift() {
     if (!mounted) return;
+    final Presence presence = _gazeDetector.presence;
+    if (presence == Presence.present) _lockFailed = false;
+    if (_absenceLock.update(presence, DateTime.now())) {
+      _lockFailed = !lockWindows();
+    }
     if (_gazeDetector.isScreenVisible != _lastNotifiedVisible) {
       _onGazeChanged();
     } else {
@@ -565,10 +580,13 @@ class _ProtectionActiveScreenState extends State<ProtectionActiveScreen>
     return 'Watching';
   }
 
-  String get _statusMessage =>
-      _cameraGazeService.isReconnecting
-          ? 'Camera lost, reconnecting'
-          : _gazeDetector.reason.message;
+  String get _statusMessage {
+    if (_cameraGazeService.isReconnecting) return 'Camera lost, reconnecting';
+    if (_lockFailed) return 'Windows refused to lock';
+    final int? left = _absenceLock.secondsLeft(DateTime.now());
+    if (left != null) return 'Locking Windows in $left s';
+    return _gazeDetector.reason.message;
+  }
 
   String get _captureModeLabel {
     if (_cameraGazeService.isInMemoryCapture) {

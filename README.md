@@ -144,6 +144,7 @@ Flickering to "visible" is a privacy failure. They are not weighted equally.
 | Shoulder-surfer detection | On | Protect when a second face is detected |
 | Only if facing the screen | Off | Ignore a second person who is clearly turned away. If that cannot be judged, the screen still protects |
 | Camera preview | On | Show the live image in the status console. Detection is unaffected |
+| Lock Windows when away | Off | Lock the PC, like `Win`+`L`, once nobody has been at the screen for 1 to 15 minutes while protecting |
 | Start with Windows | Off | Launch into the tray at sign-in and begin protecting straight away |
 
 ## Known limitations
@@ -171,15 +172,15 @@ Flickering to "visible" is a privacy failure. They are not weighted equally.
   framing is on and marks shoulder-surfer detection as limited when it is.
   See [SECURITY.md](SECURITY.md#camera-effects).
 - **Not a lock screen.** SafeScreen does not authenticate anyone and will not
-  stop someone using your keyboard. Use `Win`+`L`.
+  stop someone using your keyboard. Use `Win`+`L`, or turn on **Lock Windows
+  when away** to have Windows itself lock after you leave.
 - **Poor lighting degrades detection.** Backlighting in particular. The failure
   direction is safe — it protects rather than exposes — but it can be annoying.
 - **Windows only.** There is no Android, macOS or Linux version.
 
 ## Roadmap
 
-1. Optional session lock after a configurable absence.
-2. Signed binaries, if funding for a certificate ever appears.
+1. Signed binaries, if funding for a certificate ever appears.
 
 ## Building from source
 

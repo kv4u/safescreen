@@ -43,6 +43,18 @@ enum ProtectionReason {
   stale,
 }
 
+/// Whether anyone is at the screen, as opposed to whether they are attentive.
+enum Presence {
+  /// The latest frame showed a face, wherever it was pointing.
+  present,
+
+  /// The latest frame was read properly and showed nobody at the screen.
+  absent,
+
+  /// No recent usable frame, so nothing is known either way.
+  unknown,
+}
+
 extension ProtectionReasonMessage on ProtectionReason {
   /// Short human-readable explanation, suitable for the status UI.
   String get message => switch (this) {
@@ -153,6 +165,7 @@ class GazeDetectorService {
   ProtectionReason _reason = ProtectionReason.initialising;
   ProtectionReason _pendingReason = ProtectionReason.initialising;
   DateTime? _lastSampleAt;
+  Presence _presence = Presence.unknown;
 
   /// Injectable clock, so staleness is testable without real waiting.
   DateTime Function() clock = DateTime.now;
@@ -176,6 +189,9 @@ class GazeDetectorService {
     if (last == null) return true;
     return clock().difference(last) > staleAfter;
   }
+
+  /// Whether someone is at the screen, from the latest frame.
+  Presence get presence => _isStale ? Presence.unknown : _presence;
 
   /// Progress toward the next state change, in [0,1]. Drives the UI meter.
   ///
@@ -221,6 +237,7 @@ class GazeDetectorService {
     _reason = ProtectionReason.initialising;
     _pendingReason = ProtectionReason.initialising;
     _lastSampleAt = null;
+    _presence = Presence.unknown;
   }
 
   // ── Observation ──────────────────────────────────────────────────────────
@@ -228,6 +245,7 @@ class GazeDetectorService {
   /// Record a frame the detector processed successfully.
   void observe(GazeSample sample) {
     _lastSampleAt = clock();
+    _presence = sample.faceCount > 0 ? Presence.present : Presence.absent;
 
     final ProtectionReason? problem = _evaluate(sample);
     if (problem == null) {
@@ -247,6 +265,7 @@ class GazeDetectorService {
   /// observed nothing at all. Both protect, but the reason shown differs.
   void observeError() {
     _lastSampleAt = clock();
+    _presence = Presence.unknown;
     _consecutiveAttentive = 0;
     _consecutiveInattentive++;
     _pendingReason = ProtectionReason.detectorError;
