@@ -6,6 +6,8 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+## [1.0.6] — 2026-12-21
+
 ### Fixed
 
 - **Look-away detection no longer stops when two faces are in view and
@@ -236,7 +238,8 @@ First public release. Windows is the supported platform.
   [SECURITY.md](SECURITY.md#camera-effects).
 - Android support is experimental and unsupported.
 
-[Unreleased]: https://github.com/kv4u/safescreen/compare/v1.0.5...HEAD
+[Unreleased]: https://github.com/kv4u/safescreen/compare/v1.0.6...HEAD
+[1.0.6]: https://github.com/kv4u/safescreen/compare/v1.0.5...v1.0.6
 [1.0.5]: https://github.com/kv4u/safescreen/compare/v1.0.4...v1.0.5
 [1.0.4]: https://github.com/kv4u/safescreen/compare/v1.0.3...v1.0.4
 [1.0.3]: https://github.com/kv4u/safescreen/compare/v1.0.2...v1.0.3
