@@ -436,7 +436,7 @@ footer span { margin-left: auto; padding-block: 8px; }
 <script id="headShader" type="x-shader/x-fragment">
 precision highp float;
 uniform vec4 view;                 // centre x, centre y, scale, pixels per unit
-uniform float yaw;
+uniform float yaw, lean, lift;      // turn, lean to one side, raised eyebrows
 uniform vec3 skin, hair, shirt;
 
 float ell(vec3 p, vec3 r) { float a = length(p / r), b = length(p / (r * r)); return a * (a - 1.) / b; }
@@ -446,7 +446,12 @@ float cap(vec3 p, vec3 a, vec3 b, float r1, float r2) {
 }
 float add(float a, float b, float k) { float h = max(k - abs(a - b), 0.) / k; return min(a, b) - h * h * k * .25; }
 float cut(float a, float b, float k) { return -add(-a, b, k); }
-vec3 turn(vec3 p) { float c = cos(yaw), s = sin(yaw); return vec3(p.x * c - p.z * s, p.y, p.x * s + p.z * c); }
+vec3 turn(vec3 p) {
+  float c = cos(lean), s = sin(lean); p.y += 1.2;      // leans from the neck
+  p = vec3(p.x * c - p.y * s, p.x * s + p.y * c - 1.2, p.z);
+  c = cos(yaw); s = sin(yaw);
+  return vec3(p.x * c - p.z * s, p.y * (p.y < 0. ? 1.13 : 1.), p.x * s + p.z * c);
+}
 
 const vec3 EYE = vec3(.272, .03, .575);
 
@@ -460,23 +465,24 @@ float skinD(vec3 p) {
   d = cut(d, length(q - vec3(.265, .02, .86)) - .165, .15);
   vec3 e = q - EYE;                                    // lids wrap the eyeball
   float ball = length(e);
-  d = add(d, max(ball - .168, .052 - e.y - e.z * .06), .035);
-  d = add(d, max(ball - .160, e.y + .078), .05);
+  d = add(d, max(ball - .168, .060 + .045 * lift - e.y - e.z * .06), .035);
+  d = add(d, max(ball - .160, e.y + .080 + .02 * lift), .05);
   d = add(d, cap(p, vec3(0., .12, .67), vec3(0., -.21, .88), .055, .085), .10);
   d = add(d, length(p - vec3(0., -.245, .895)) - .098, .06);
   d = add(d, length(q - vec3(.092, -.275, .80)) - .066, .05);
   d = cut(d, length(q - vec3(.046, -.345, .87)) - .026, .03);
   d = add(d, ell(p - vec3(0., -.52, .59), vec3(.29, .17, .14)), .14);
-  vec3 r = q - vec3(.735, .00, -.10);                  // ears
-  float ear = ell(r - vec3(.035, 0., 0.), vec3(.065, .215, .135));
-  ear = cut(ear, ell(r - vec3(.10, .02, .03), vec3(.05, .13, .075)), .04);
+  vec3 r = q - vec3(.715, .01, -.10);                  // ears
+  float ear = ell(r - vec3(.035, 0., 0.), vec3(.056, .165, .110));
+  ear = cut(ear, ell(r - vec3(.10, .02, .03), vec3(.045, .10, .062)), .04);
   d = add(d, ear, .05);
   return add(d, cap(p, vec3(0., -.70, -.14), vec3(0., -1.9, -.20), .34, .40), .16);
 }
 float lipD(vec3 p) {
+  p.x *= 1. + .55 * lift; p.y -= p.x * p.x * 1.05 * (1. - lift);   // a slight smile, or a small "oh"
   float x = abs(p.x), up = .018 * exp(-x * x * 160.);
   float a = ell(p - vec3(0., -.500 - up + x * x * .22, .715 - x * x * .95), vec3(.235, .037, .062));
-  float b = ell(p - vec3(0., -.566 + x * x * .75, .712 - x * x * .95), vec3(.205, .046, .066));
+  float b = ell(p - vec3(0., -.566 + x * x * .75, .712 - x * x * .95), vec3(.205, .046 + .016 * lift, .066));
   return min(a, b);
 }
 float hairD(vec3 p) {
@@ -513,14 +519,14 @@ void main() {
   // Warmer cheeks and nose, soft brows, then the other materials.
   c = mix(c, c * vec3(1.10, .84, .80), .55 * smoothstep(.30, .05, length(q - vec3(.36, -.22, .60))));
   c = mix(c, c * vec3(1.08, .86, .82), .5 * smoothstep(.16, .05, length(p - vec3(0., -.25, .92))));
-  float by = .262 - 1.1 * (q.x - .27) * (q.x - .27) + .05 * (q.x - .27);
+  float by = .262 + .175 * lift - (1.1 + 1.4 * lift) * (q.x - .27) * (q.x - .27) + .05 * (q.x - .27);
   float brow = smoothstep(.040, .020, abs(p.y - by) * (1. + q.x * .8)) * smoothstep(.115, .16, q.x) * smoothstep(.47, .38, q.x) * step(.2, p.z);
   c = mix(c, hair * 1.1, brow * .88);
   if (dL < dS) { c = mix(skin, vec3(.62, .22, .19), .48); gloss = .22; }
   if (dE < min(dS, dL)) {
     vec3 g = normalize(q - EYE); float a = length(g.xy - vec2(0.));
-    c = mix(vec3(.93, .91, .88), vec3(.30, .17, .09), smoothstep(.47, .43, a));
-    c = mix(c, vec3(.03), smoothstep(.24, .20, a));
+    c = mix(vec3(.90, .87, .83), vec3(.30, .17, .09), smoothstep(.56, .51, a));
+    c = mix(c, vec3(.03), smoothstep(.29, .24, a));
     c *= smoothstep(.36, .16, g.y) * .55 + .45;
     gloss = .9; tight = 90.;
   }
@@ -552,12 +558,14 @@ void main() {
   var still = matchMedia('(prefers-reduced-motion: reduce)');
   var target = 0, yaw = 0, gone = false, visitor = false;
   var good = 0, visible = false;           // fails closed, like the app
-  var goneAt = 0, visitorAt = 0;           // 0 to 1, for the drawing only
+  var goneAt = 0;                          // 0 to 1, for the drawing only
+  var visitorAt = 0, caught = false, lift = 0, last = 0;
+  var SEEN = .72;                          // how far in before the camera has their face
 
   // ── The head ──────────────────────────────────────────────────────────
   // Modelled and lit in the shader above. The detector's six points are placed
   // on the same model, so they stay on the face as it turns.
-  var POINTS = [[-.272, .03, .72], [.272, .03, .72], [0, -.25, .99], [0, -.54, .76], [-.80, .02, -.08], [.80, .02, -.08]];
+  var POINTS = [[-.272, .03, .72], [.272, .03, .72], [0, -.22, .99], [0, -.48, .76], [-.76, .02, -.08], [.76, .02, -.08]];
   var gl = null, U = {}, pending = false;
   var FULL = 960, wide = FULL, slow = 0, pixel = new Uint8Array(4);
   function start3d() {
@@ -586,7 +594,7 @@ void main() {
     g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW);
     var at = g.getAttribLocation(pr, 'a');
     g.enableVertexAttribArray(at); g.vertexAttribPointer(at, 2, g.FLOAT, false, 0, 0);
-    ['view', 'yaw', 'skin', 'hair', 'shirt'].forEach(function (n) { U[n] = g.getUniformLocation(pr, n); });
+    ['view', 'yaw', 'lean', 'lift', 'skin', 'hair', 'shirt'].forEach(function (n) { U[n] = g.getUniformLocation(pr, n); });
     g.enable(g.SCISSOR_TEST);
     c.addEventListener('webglcontextlost', function () { gl = null; c.style.display = 'none'; draw(); });
     gl = g;
@@ -605,25 +613,30 @@ void main() {
     else if (ms > 70) { gl = null; $('heads').style.display = 'none'; }
   }
   function head3d(h) {
-    var k = $('heads').width / 320, w = 1.7 * h.s;
+    var k = $('heads').width / 320, w = 1.9 * h.s;
     gl.scissor((h.x - w) * k, 0, 2 * w * k, (200 - h.y + 1.2 * h.s) * k);
     gl.uniform4f(U.view, h.x, h.y, h.s, k);
     gl.uniform1f(U.yaw, h.deg * Math.PI / 180);
+    gl.uniform1f(U.lean, h.lean || 0); gl.uniform1f(U.lift, h.lift || 0);
     gl.uniform3fv(U.skin, h.skin); gl.uniform3fv(U.hair, h.hair); gl.uniform3fv(U.shirt, h.shirt);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
   function marks(h, dots) {
-    var r = h.deg * Math.PI / 180, o = '<rect x="' + (h.x - 1.02 * h.s) + '" y="' + (h.y - 1.0 * h.s) + '" width="' + 2.04 * h.s + '" height="' + 2.08 * h.s + '" rx="3" fill="none" stroke="#fff" stroke-width="2"/>';
+    var r = h.deg * Math.PI / 180, x0 = h.x + 1.2 * h.s * Math.sin(h.lean || 0);
+    var o = '<rect x="' + (x0 - .98 * h.s) + '" y="' + (h.y - 1.0 * h.s) + '" width="' + 1.96 * h.s + '" height="' + 1.98 * h.s + '" rx="3" fill="none" stroke="#fff" stroke-width="2"/>';
     if (dots) POINTS.forEach(function (p) {
       var x = p[0] * Math.cos(r) + p[2] * Math.sin(r), z = p[2] * Math.cos(r) - p[0] * Math.sin(r);
       if (z < -.3) return;                             // round the back of the head
-      o += '<circle cx="' + (h.x + x * h.s) + '" cy="' + (h.y - p[1] * h.s) + '" r="3.6" fill="#ff5a26" stroke="#fff" stroke-width="1.5"/>';
+      // Rings, so the face can still be seen through them.
+      var ring = '<circle cx="' + (h.x + x * h.s) + '" cy="' + (h.y - p[1] * h.s) + '" r="4.3" fill="none" stroke=';
+      o += ring + '"#fff" stroke-width="2.6"/>' + ring + '"#f0561d" stroke-width="1.5"/>';
     });
     return o;
   }
 
   // Flat version, for browsers without WebGL.
-  function head(x, y, s, deg, skin, hair, shirt, tag) {
+  function head(x, y, s, deg, skin, hair, shirt, tag, lift) {
+    var brow = -12 - 7 * (lift || 0);
     var r = deg * Math.PI / 180;
     function at(az) { return 42 * Math.sin(r + az * Math.PI / 180); }
     function near(az) { return Math.cos(r + az * Math.PI / 180) > 0.12; }
@@ -635,7 +648,7 @@ void main() {
     o += '<path d="M-42-6a42 48 0 0 1 84 0q0 62-42 64-42-2-42-64z" fill="' + skin + '"/>';
     o += '<path d="M-45 0q-4-60 45-60t45 60q-4-22-' + (12 - n * .3) + '-30-34 10-66 2-9 8-12 28z" fill="' + hair + '"/>';
     [[l, -24], [rr, 24]].forEach(function (e) {
-      if (near(e[1])) o += '<ellipse cx="' + e[0] + '" cy="0" rx="4.2" ry="4.8" fill="#16161a"/><path d="M' + (e[0] - 8) + '-12q8-5 16 0" stroke="' + hair + '" stroke-width="3" fill="none"/>';
+      if (near(e[1])) o += '<ellipse cx="' + e[0] + '" cy="0" rx="4.2" ry="4.8" fill="#16161a"/><path d="M' + (e[0] - 8) + ' ' + brow + 'q8-5 16 0" stroke="' + hair + '" stroke-width="3" fill="none"/>';
     });
     o += '<path d="M' + n * .92 + ' 2l' + (n >= 0 ? 5 : -5) + ' 17q-5 4-10 0" fill="none" stroke="#0005" stroke-width="2.5" stroke-linejoin="round"/>';
     o += '<path d="M' + (n * .8 - 10) + ' 34q10 6 20 0" fill="none" stroke="#5b2415" stroke-width="3" stroke-linecap="round"/>';
@@ -652,10 +665,12 @@ void main() {
       '<path d="M22 78q26-22 46-8t36-10v42H22z" fill="#9fb3aa"/><path d="M61 18h4v84h-4zM22 58h82v4H22z" fill="#a89f8f"/>' +
       '<path d="M226 0h94v200h-94z" fill="#b9b09f"/>';
     var you = { x: 150 - goneAt * 260, y: 88, s: 58, deg: yaw, skin: [.66, .43, .30], hair: [.075, .055, .05], shirt: [.70, .67, .61] };
-    var them = { x: 264 + (1 - visitorAt) * 110, y: 74, s: 36, deg: -14, skin: [.86, .64, .51], hair: [.36, .20, .10], shirt: [.17, .20, .23] };
-    var over = '';
+    // Leans in from the edge, waits to see if anyone noticed, then creeps in.
+    var v = visitorAt, e = v < .4 ? ease(v / .4) * .5 : v < .65 ? .5 : .5 + ease((v - .65) / .35) * .5;
+    var them = { x: 374 - e * 98, y: 76 - 6 * lift, s: 36, deg: -16, lean: e * .42 - .56, lift: lift, skin: [.86, .64, .51], hair: [.36, .20, .10], shirt: [.17, .20, .23] };
+    var seen = visitorAt > SEEN, over = '';
     if (gl) { size(moving ? wide : FULL); gl.scissor(0, 0, FULL, FULL); gl.clear(gl.COLOR_BUFFER_BIT); }
-    if (visitorAt > 0) { if (gl) { head3d(them); over += marks(them, false); } else if (!pending) o += head(them.x, 82, .62, -8, '#e0ab88', '#7a4a24', '#16161a', false); }
+    if (visitorAt > 0) { if (gl) { head3d(them); if (seen) over += marks(them, false); } else if (!pending) o += head(them.x, 82, .62, -8, '#e0ab88', '#7a4a24', '#16161a', false, lift); }
     if (goneAt < 1) { if (gl) { head3d(you); over += marks(you, true); } else if (!pending) o += head(158 - goneAt * 260, 104, 1, yaw, '#b27a55', '#231a16', '#e9e4da', true); }
     $('room').innerHTML = o;
     $('marks').innerHTML = over;
@@ -678,12 +693,18 @@ void main() {
   }
 
   var running = false;
-  function step() {
+  function ease(x) { return x * x * (3 - 2 * x); }
+  function step(now) {
     var ty = target, tg = gone ? 1 : 0, tv = visitor ? 1 : 0;
     var k = still.matches ? 1 : .2;
-    yaw += (ty - yaw) * k; goneAt += (tg - goneAt) * k; visitorAt += (tv - visitorAt) * k;
-    var done = Math.abs(ty - yaw) < .2 && Math.abs(tg - goneAt) < .005 && Math.abs(tv - visitorAt) < .005;
-    if (done) { yaw = ty; goneAt = tg; visitorAt = tv; }
+    yaw += (ty - yaw) * k; goneAt += (tg - goneAt) * k;
+    // Coming in takes its time; leaving is a hasty retreat.
+    var dt = last ? Math.min(.05, (now - last) / 1000) : .016, go = still.matches ? 1 : dt * (visitor ? .6 : 1.6);
+    last = now;
+    visitorAt = visitor ? Math.min(1, visitorAt + go) : Math.max(0, visitorAt - go);
+    lift += ((caught ? 1 : 0) - lift) * k;
+    var done = Math.abs(ty - yaw) < .2 && Math.abs(tg - goneAt) < .005 && visitorAt === tv && Math.abs((caught ? 1 : 0) - lift) < .01;
+    if (done) { yaw = ty; goneAt = tg; lift = caught ? 1 : 0; last = 0; }
     draw(!done);
     running = !done;
     if (running) requestAnimationFrame(step);
@@ -699,9 +720,12 @@ void main() {
   function tick() {
     var reason = null;
     if (gone) reason = 'none';
-    else if (visitor) reason = 'many';
+    else if (visitorAt > SEEN) reason = 'many';
     else if (Math.abs(yaw) > MAX_YAW) reason = 'away';
     if (document.hidden) reason = 'away';
+
+    // Found out: up go the eyebrows. They stay up until the visitor has gone.
+    if (reason === 'many' ? !caught : caught && visitorAt === 0) { caught = !caught; move(); }
 
     if (reason) { good = 0; visible = false; }
     else { good = Math.min(TO_REVEAL, good + 1); if (good >= TO_REVEAL) visible = true; }
