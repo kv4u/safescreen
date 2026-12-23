@@ -223,6 +223,11 @@ that a frame is unmodified.
   (see `display_geometry.dart`) so mixed scale factors are handled correctly,
   and if the computed rectangle looks implausible SafeScreen falls back to
   single-display fullscreen rather than trusting it.
+
+  While the screen is black, SafeScreen checks twice a second that the window
+  still matches the whole desktop, and refits it if a monitor was plugged in,
+  moved or changed resolution. A new monitor can therefore show its contents for
+  about a second before it is covered.
 - **The overlay can be dismissed.** Alt-tab is countered by re-asserting
   always-on-top when the window loses focus, but a determined local user can
   still close or kill the process.

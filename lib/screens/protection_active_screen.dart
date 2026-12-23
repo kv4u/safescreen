@@ -15,6 +15,8 @@ import '../services/absence_lock.dart';
 import '../services/app_exit.dart';
 import '../services/camera_effects.dart';
 import '../services/camera_gaze_service.dart';
+import '../services/cover_guard.dart';
+import '../services/cover_window.dart';
 import '../services/display_geometry.dart';
 import '../services/gaze_detector_service.dart';
 import '../services/head_pose_estimator.dart';
@@ -87,6 +89,10 @@ class _ProtectionActiveScreenState extends State<ProtectionActiveScreen>
   /// can go back there afterwards instead of popping up mid-screen.
   bool _hiddenBeforeBlackout = false;
   Timer? _windowDebounce;
+
+  /// Keeps the blackout matched to the desktop for as long as it is up.
+  final CoverGuard _coverGuard = CoverGuard();
+  bool _checkingCover = false;
 
   /// Serialises window_manager transitions. Without this, two overlapping
   /// calls to [_applyWindowMode] can interleave their awaits and leave the
@@ -190,6 +196,7 @@ class _ProtectionActiveScreenState extends State<ProtectionActiveScreen>
   void _checkForStateDrift() {
     if (!mounted) return;
     _publishStatus();
+    _checkCover();
     if (_stopLock.isWaiting &&
         _stopLock.update(DateTime.now(), locked: isWindowsLocked())) {
       _stopProtection();
@@ -354,6 +361,28 @@ class _ProtectionActiveScreenState extends State<ProtectionActiveScreen>
     );
   }
 
+  /// Refits the blackout if it no longer matches the desktop.
+  ///
+  /// It is measured when it appears, but a monitor can be plugged in, moved or
+  /// change resolution afterwards, and would then be readable. Checking the
+  /// result covers all of those, and Windows resizing the window by itself.
+  void _checkCover() {
+    if (!Platform.isWindows || !_overlayActive || _checkingCover) return;
+    _checkingCover = true;
+    _enqueueWindowOp(() async {
+      try {
+        // The blackout may have been lifted while this waited its turn.
+        if (!_overlayActive) return;
+        final bool fits = await CoverWindow.fits();
+        if (_coverGuard.shouldFit(fits: fits, now: DateTime.now())) {
+          await CoverWindow.fit();
+        }
+      } finally {
+        _checkingCover = false;
+      }
+    });
+  }
+
   void _applyWindowMode() {
     if (!mounted || !Platform.isWindows) return;
     _enqueueWindowOp(() async {
@@ -362,6 +391,7 @@ class _ProtectionActiveScreenState extends State<ProtectionActiveScreen>
         _overlayActive = true;
         _hiddenBeforeBlackout = !(await windowManager.isVisible());
         await windowManager.show();
+        _coverGuard.reset();
         await _coverAllDisplays();
         await windowManager.setAlwaysOnTop(true);
         await windowManager.focus();

@@ -49,7 +49,8 @@ goes black until you are the only one looking at it again.
   made for faces farther from the camera, though someone very far back can
   still be [missed](#known-limitations).
 - **Covers every display.** The blackout spans the whole desktop, not just the
-  monitor the app happens to sit on.
+  monitor the app happens to sit on. A monitor plugged in while the screen is
+  black is covered within about a second.
 - **Frames never touch the disk.** Capture goes straight into memory through
   SafeScreen's own Media Foundation path.
 - **Fails closed.** Camera unplugged, detector wedged, frames stopped arriving?

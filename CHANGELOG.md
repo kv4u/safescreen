@@ -6,6 +6,12 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- A monitor plugged in, moved or changed to another resolution while the screen
+  was black could stay readable. The blackout is now checked twice a second and
+  refitted to the whole desktop.
+
 ## [1.3.0] — 2026-12-22
 
 ### Added

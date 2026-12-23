@@ -2,6 +2,7 @@
 
 #include <optional>
 
+#include "cover.h"
 #include "flutter/generated_plugin_registrant.h"
 #include "hotkey.h"
 #include "mf_camera.h"
@@ -33,6 +34,8 @@ bool FlutterWindow::OnCreate() {
                           GetHandle());
   RegisterHotkeyChannel(flutter_controller_->engine()->messenger(),
                         GetHandle());
+  RegisterCoverChannel(flutter_controller_->engine()->messenger(),
+                       GetHandle());
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
 
   flutter_controller_->engine()->SetNextFrameCallback([&]() {
@@ -52,6 +55,7 @@ void FlutterWindow::OnDestroy() {
   // no reply is ever delivered to a destroyed engine.
   ShutdownMfCamera();
   ShutdownHotkey();
+  ShutdownCover();
   if (flutter_controller_) {
     flutter_controller_ = nullptr;
   }
