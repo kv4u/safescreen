@@ -130,7 +130,7 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 
 
 .app { display: grid; grid-template-columns: 7fr 5fr; gap: 64px; align-items: start; }
 .feats { display: grid; grid-template-columns: 1fr 1fr; gap: 34px 40px; margin-top: 40px; }
-.shots { background: var(--desk); border-radius: 10px; height: 100%; min-height: 560px; max-height: 760px; position: relative; overflow: hidden; }
+.shots { background: var(--desk); border-radius: 10px; height: 100%; min-height: 560px; max-height: 960px; position: relative; overflow: hidden; }
 .shots img { position: absolute; width: 74%; height: auto; }
 .shots .a { left: 3%; top: 26px; }
 .shots .b { right: 1%; bottom: -20px; width: 62%; }
@@ -328,13 +328,17 @@ footer span { margin-left: auto; padding-block: 8px; }
       <h2>What it does while you work</h2>
       <div class="feats">
         <div><h3>A second face is one too many</h3><p>It hides the screen when it picks up someone behind you, even while you are still looking. Someone very far back can be missed. You can ignore people who are clearly turned away, or switch it off if you share a desk.</p></div>
+        <div><h3>Hide it yourself</h3><p>Press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>H</kbd> while protecting or paused, and the screen goes black at once, without waiting for the camera. Press it again to bring it back.</p></div>
         <div><h3>Locks up after you leave</h3><p>Turn on Lock Windows when away, and the PC locks itself once nobody has been at the screen for 1 to 15 minutes while protecting. The last 20 seconds are counted down. Off by default.</p></div>
+        <div><h3>A Stop button that locks</h3><p>Stop protection sits on the black screen, where anyone could click it. Turn this on and it locks Windows first. Off by default.</p></div>
         <div><h3>Steps aside for a call</h3><p>Right-click the tray icon to pause for 15 minutes or an hour. The camera is freed for your call, and protection starts again by itself. Until then, your screen is not protected.</p></div>
         <div><h3>Breaks safely</h3><p>Camera unplugged, detector wedged, frames stopped arriving: every one of those hides the screen.</p></div>
+        <div><h3>Starts when you sign in</h3><p>Optional. If the camera is busy or not ready, SafeScreen shows its window to tell you, and keeps trying until it can protect.</p></div>
+        <div><h3>Pick your camera</h3><p>With more than one webcam, choose the one that faces you.</p></div>
         <div><h3>Adjustable patience</h3><p>Five sensitivity steps, from "I fidget constantly" to "what is on this screen must not leave this room".</p></div>
         <div><h3>Learns your face, not your identity</h3><p>Calibration works out your neutral head position. It has no idea who you are, and stores nothing that could work it out.</p></div>
         <div><h3>Shows its working</h3><p>The status panel says whether frames stay in memory, and keeps a live count of any capture files erased.</p></div>
-        <div><h3>Lives in the tray</h3><p>Minimise it and it keeps working. An in-app mode blurs only its own window, if you would rather not cover the whole screen.</p></div>
+        <div><h3>Lives in the tray</h3><p>Minimise it and it keeps working. The icon tells you whether you are protected, paused or have a camera problem. An in-app mode blurs only its own window, if you would rather not cover the whole screen.</p></div>
       </div>
     </div>
     <figure>
@@ -391,7 +395,7 @@ footer span { margin-left: auto; padding-block: 8px; }
     <h2>What it is not</h2>
     <p class="lead">A privacy tool that overstates itself is worse than none at all.</p>
     <ul class="nots">
-      <li><h3>Not a lock screen</h3><p>It authenticates nobody and will not stop someone using your keyboard. That is what <kbd>Win</kbd>+<kbd>L</kbd> is for. SafeScreen can lock Windows after you leave, but until then anyone can press Stop protection.</p></li>
+      <li><h3>Not a lock screen</h3><p>It authenticates nobody and will not stop someone using your keyboard. That is what <kbd>Win</kbd>+<kbd>L</kbd> is for. SafeScreen can lock Windows after you leave, but until then anyone can face the camera to bring the screen back or, unless you make it lock, press Stop protection.</p></li>
       <li><h3>Not watching the whole room</h3><p>It covers people behind you at normal sitting distance. A face that is tiny or turned away, such as someone across the room, may not be detected, even when you can see them in the preview.</p></li>
       <li><h3>Not proof against camera effects</h3><p>Background blur can erase anyone behind you before SafeScreen sees the frame. It prefers a physical camera, and warns when the camera reports that blur or automatic framing is on.</p></li>
       <li><h3>Not face recognition</h3><p>It knows a face is present and roughly where it points, not whose it is. Any second face it detects can trigger it, including one on a poster.</p></li>
