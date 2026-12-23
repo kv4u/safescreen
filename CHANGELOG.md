@@ -6,6 +6,8 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+## [1.3.0] — 2026-12-22
+
 ### Added
 
 - **Hide now.** Ctrl+Alt+H blacks out the screen at once while protecting or
@@ -276,7 +278,8 @@ First public release. Windows is the supported platform.
   [SECURITY.md](SECURITY.md#camera-effects).
 - Android support is experimental and unsupported.
 
-[Unreleased]: https://github.com/kv4u/safescreen/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/kv4u/safescreen/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/kv4u/safescreen/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/kv4u/safescreen/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/kv4u/safescreen/compare/v1.0.6...v1.1.0
 [1.0.6]: https://github.com/kv4u/safescreen/compare/v1.0.5...v1.0.6
