@@ -3,6 +3,7 @@
 #include <optional>
 
 #include "flutter/generated_plugin_registrant.h"
+#include "hotkey.h"
 #include "mf_camera.h"
 #include "single_instance.h"
 
@@ -30,6 +31,8 @@ bool FlutterWindow::OnCreate() {
   // SafeScreen's own in-memory capture channel, so frames never reach the disk.
   RegisterMfCameraChannel(flutter_controller_->engine()->messenger(),
                           GetHandle());
+  RegisterHotkeyChannel(flutter_controller_->engine()->messenger(),
+                        GetHandle());
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
 
   flutter_controller_->engine()->SetNextFrameCallback([&]() {
@@ -48,6 +51,7 @@ void FlutterWindow::OnDestroy() {
   // Join the capture thread and release the camera before the engine goes, so
   // no reply is ever delivered to a destroyed engine.
   ShutdownMfCamera();
+  ShutdownHotkey();
   if (flutter_controller_) {
     flutter_controller_ = nullptr;
   }
@@ -62,6 +66,10 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
   // Frame replies from the capture thread, delivered here so they are sent on
   // the platform thread as Flutter requires.
   if (HandleMfCameraMessage(message)) {
+    return 0;
+  }
+
+  if (HandleHotkeyMessage(message, wparam)) {
     return 0;
   }
 

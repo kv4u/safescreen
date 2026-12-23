@@ -145,16 +145,50 @@ bool looksLikeVirtualCamera(String name) {
   return false;
 }
 
+/// Finds the camera the user picked, or null if it is not connected.
+///
+/// [preferred] is the raw name it had when picked. The device path is exact but
+/// changes when a webcam moves to another USB port, so a camera with the same
+/// name is accepted when the path is gone.
+int? findPreferredCamera(List<CameraOption> options, String? preferred) {
+  if (preferred == null) return null;
+  final CameraName wanted = parseCameraName(preferred);
+  if (wanted.deviceId != null) {
+    final int exact = options.indexWhere(
+      (CameraOption o) => o.deviceId == wanted.deviceId,
+    );
+    if (exact >= 0) return exact;
+  }
+  final int byName = options.indexWhere(
+    (CameraOption o) => o.name == wanted.display,
+  );
+  return byName >= 0 ? byName : null;
+}
+
+/// Names for a list of cameras to pick from. Two of the same model are
+/// numbered, since they would otherwise look identical.
+List<String> cameraLabels(List<CameraOption> options) {
+  final Map<String, int> seen = <String, int>{};
+  return <String>[
+    for (final CameraOption o in options)
+      if ((seen[o.name] = (seen[o.name] ?? 0) + 1) == 1)
+        o.name
+      else
+        '${o.name} (${seen[o.name]})',
+  ];
+}
+
 /// Picks a camera, preferring hardware over virtual devices.
 ///
-/// Order of preference:
+/// The user's own choice, [preferred], wins while it is connected. Otherwise
+/// the order of preference is:
 ///   1. physical, front-facing — what we actually want
 ///   2. physical, any direction
 ///   3. virtual, front-facing — better than nothing, but flagged
 ///   4. virtual, any direction
 ///
 /// Returns null for an empty list.
-CameraChoice? chooseCamera(List<CameraOption> options) {
+CameraChoice? chooseCamera(List<CameraOption> options, {String? preferred}) {
   if (options.isEmpty) return null;
 
   int? physicalFront;
@@ -176,7 +210,12 @@ CameraChoice? chooseCamera(List<CameraOption> options) {
     }
   }
 
-  final int index = physicalFront ?? physicalAny ?? virtualFront ?? 0;
+  final int index =
+      findPreferredCamera(options, preferred) ??
+      physicalFront ??
+      physicalAny ??
+      virtualFront ??
+      0;
   return CameraChoice(
     index: index,
     option: options[index],

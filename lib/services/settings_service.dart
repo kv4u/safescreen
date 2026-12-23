@@ -15,6 +15,9 @@ class SettingsService {
   static const String _kShoulderSurfer = 'detect_shoulder_surfers';
   static const String _kIgnoreFacingAway = 'ignore_onlookers_facing_away';
   static const String _kLockAfter = 'lock_after_minutes';
+  static const String _kStopLocks = 'stop_locks_windows';
+  static const String _kHideHotkey = 'hide_hotkey';
+  static const String _kCamera = 'preferred_camera';
   static const String _kShowPreview = 'show_camera_preview';
 
   SharedPreferences? _prefs;
@@ -34,6 +37,15 @@ class SettingsService {
 
   /// Lock Windows after nobody has been at the screen for this many minutes.
   int lockAfterMinutes = 0;
+
+  /// Make Stop protection on the black screen lock Windows first.
+  bool stopLocksWindows = false;
+
+  /// Whether the "hide now" shortcut works while protecting.
+  bool hideHotkey = true;
+
+  /// The camera to use, as Windows names it. Null picks one automatically.
+  String? preferredCamera;
 
   /// Show the live camera image in the status console.
   ///
@@ -57,6 +69,9 @@ class SettingsService {
           prefs.getBool(_kIgnoreFacingAway) ?? ignoreOnlookersFacingAway;
       final int lockAfter = prefs.getInt(_kLockAfter) ?? lockAfterMinutes;
       lockAfterMinutes = lockAfterChoices.contains(lockAfter) ? lockAfter : 0;
+      stopLocksWindows = prefs.getBool(_kStopLocks) ?? stopLocksWindows;
+      hideHotkey = prefs.getBool(_kHideHotkey) ?? hideHotkey;
+      preferredCamera = prefs.getString(_kCamera);
       showCameraPreview = prefs.getBool(_kShowPreview) ?? showCameraPreview;
     } catch (e) {
       // Settings are a convenience; defaults are safe, so a failure here must
@@ -98,6 +113,37 @@ class SettingsService {
       await _prefs?.setInt(_kLockAfter, value);
     } catch (e) {
       debugPrint('SafeScreen: could not save lock setting: $e');
+    }
+  }
+
+  Future<void> setStopLocksWindows(bool value) async {
+    stopLocksWindows = value;
+    try {
+      await _prefs?.setBool(_kStopLocks, value);
+    } catch (e) {
+      debugPrint('SafeScreen: could not save stop setting: $e');
+    }
+  }
+
+  Future<void> setHideHotkey(bool value) async {
+    hideHotkey = value;
+    try {
+      await _prefs?.setBool(_kHideHotkey, value);
+    } catch (e) {
+      debugPrint('SafeScreen: could not save shortcut setting: $e');
+    }
+  }
+
+  Future<void> setPreferredCamera(String? value) async {
+    preferredCamera = value;
+    try {
+      if (value == null) {
+        await _prefs?.remove(_kCamera);
+      } else {
+        await _prefs?.setString(_kCamera, value);
+      }
+    } catch (e) {
+      debugPrint('SafeScreen: could not save camera setting: $e');
     }
   }
 

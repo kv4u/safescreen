@@ -18,13 +18,20 @@ import '../services/camera_gaze_service.dart';
 import '../services/display_geometry.dart';
 import '../services/gaze_detector_service.dart';
 import '../services/head_pose_estimator.dart';
+import '../services/hide_hotkey.dart';
 import '../services/pause_controller.dart';
+import '../services/protection_status.dart';
 import '../services/session_lock.dart';
 import '../services/settings_service.dart';
+import '../services/stop_lock.dart';
 import '../theme/tokens.dart';
 
 class ProtectionActiveScreen extends StatefulWidget {
-  const ProtectionActiveScreen({super.key});
+  const ProtectionActiveScreen({super.key, this.startedAtSignIn = false});
+
+  /// Windows started SafeScreen at sign-in, so nobody is watching the window.
+  /// It goes to the tray, and a camera that will not open is retried.
+  final bool startedAtSignIn;
 
   @override
   State<ProtectionActiveScreen> createState() => _ProtectionActiveScreenState();
@@ -50,10 +57,25 @@ class _ProtectionActiveScreenState extends State<ProtectionActiveScreen>
   /// cannot leave it on during a pause or off afterwards.
   Future<void> _cameraOp = Future<void>.value();
 
-  /// Set when the camera could not be reopened after a pause, usually because
-  /// a call is still using it. Protection retries by itself until it can.
-  Timer? _resumeRetry;
-  static const Duration _resumeRetryDelay = Duration(seconds: 15);
+  /// Set when the camera could not be opened after a pause or at sign-in,
+  /// usually because something else is using it or it is not ready yet.
+  /// Protection retries by itself until it can.
+  Timer? _retry;
+  static const Duration _firstRetryDelay = Duration(seconds: 5);
+  static const Duration _retryDelay = Duration(seconds: 15);
+
+  /// True from a failure to open the camera until it opens.
+  bool _cameraFailed = false;
+
+  /// The user blacked the screen out with the shortcut. It stays black,
+  /// whatever the camera sees, until they press it again.
+  bool _hiddenByUser = false;
+
+  /// Whether the shortcut works. Null when it is switched off.
+  bool? _hotkeyReady;
+
+  final bool _stopLocksWindows = SettingsService.instance.stopLocksWindows;
+  final StopLock _stopLock = StopLock();
 
   bool _isStarting = true;
   String? _error;
@@ -97,12 +119,14 @@ class _ProtectionActiveScreenState extends State<ProtectionActiveScreen>
     );
     _cameraGazeService = CameraGazeService(
       gazeDetector: _gazeDetector,
+      preferredCamera: settings.preferredCamera,
       onGazeStateChanged: _onGazeChanged,
       onError: (msg) {
         if (!mounted || _paused) return;
         setState(() {
           _isStarting = false;
           _error = msg;
+          _cameraFailed = true;
         });
         // A camera failure can arrive while the blackout is already up — a
         // yanked USB webcam, for instance. Stand the window back down so the
@@ -116,10 +140,20 @@ class _ProtectionActiveScreenState extends State<ProtectionActiveScreen>
     if (Platform.isWindows) {
       windowManager.addListener(this);
       _initWindowsMode();
+      if (settings.hideHotkey) _registerHotkey();
     }
     _pause.setProtecting(true);
     _pause.addListener(_onPauseChanged);
-    _startCamera();
+    if (widget.startedAtSignIn) {
+      // The runner shows the window on its first frame. Put it in the tray.
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _enqueueWindowOp(() => windowManager.hide()),
+      );
+      _openWithRetry(quietAttempts: 1);
+    } else {
+      _startCamera();
+    }
+    _publishStatus();
     _watchdog = Timer.periodic(
       const Duration(milliseconds: 500),
       (_) => _checkForStateDrift(),
@@ -130,9 +164,11 @@ class _ProtectionActiveScreenState extends State<ProtectionActiveScreen>
   void dispose() {
     _watchdog?.cancel();
     _windowDebounce?.cancel();
-    _resumeRetry?.cancel();
+    _retry?.cancel();
     _pause.removeListener(_onPauseChanged);
     _pause.setProtecting(false);
+    protectionStatus.value = ProtectionStatus.off;
+    if (_hotkeyReady != null) HideHotkey.unregister();
     if (Platform.isWindows) {
       windowManager.removeListener(this);
       _restoreWindowSize();
@@ -141,8 +177,24 @@ class _ProtectionActiveScreenState extends State<ProtectionActiveScreen>
     super.dispose();
   }
 
+  void _publishStatus() {
+    protectionStatus.value = describeProtection(
+      hiddenByUser: _hiddenByUser,
+      paused: _paused,
+      cameraFailed: _cameraFailed,
+      starting: _isStarting,
+      reconnecting: _cameraGazeService.isReconnecting,
+    );
+  }
+
   void _checkForStateDrift() {
     if (!mounted) return;
+    _publishStatus();
+    if (_stopLock.isWaiting &&
+        _stopLock.update(DateTime.now(), locked: isWindowsLocked())) {
+      _stopProtection();
+      return;
+    }
     if (_paused) {
       _pause.checkExpiry();
       if (_paused) setState(() {}); // Keep the time left live.
@@ -171,6 +223,7 @@ class _ProtectionActiveScreenState extends State<ProtectionActiveScreen>
 
   Future<void> _restoreWindowSize() async {
     try {
+      await windowManager.setPreventClose(false);
       await windowManager.setFullScreen(false);
       await windowManager.setAlwaysOnTop(false);
       await windowManager.setSize(W.panel);
@@ -185,11 +238,15 @@ class _ProtectionActiveScreenState extends State<ProtectionActiveScreen>
   /// states where there is nothing to protect because the camera never opened.
   /// Escalating those to a fullscreen, always-on-top, self-refocusing window
   /// leaves the user with an error message they cannot alt-tab away from.
+  ///
+  /// Hiding by hand needs no camera, so it overrides all of them. The shortcut
+  /// that did it also undoes it.
   bool get _blackoutWanted =>
-      !_paused &&
-      !_isStarting &&
-      _error == null &&
-      !_gazeDetector.isScreenVisible;
+      _hiddenByUser ||
+      (!_paused &&
+          !_isStarting &&
+          _error == null &&
+          !_gazeDetector.isScreenVisible);
 
   /// If the blackout loses focus while the screen is meant to be protected,
   /// put it back on top. Otherwise alt-tab or a notification toast would
@@ -203,6 +260,19 @@ class _ProtectionActiveScreenState extends State<ProtectionActiveScreen>
       await windowManager.show();
       await windowManager.focus();
     });
+  }
+
+  /// Alt+F4 on the black screen would otherwise walk straight past a Stop
+  /// button that locks Windows. Only prevented while that applies; exiting from
+  /// the tray lifts it first.
+  @override
+  Future<void> onWindowClose() async {
+    if (!await windowManager.isPreventClose()) return;
+    if (_stopLocksWindows && _blackoutWanted && !_stopLock.refused) {
+      _stopFromBlackout();
+    } else {
+      await exitSafeScreen();
+    }
   }
 
   void _scheduleWindowUpdate() {
@@ -295,10 +365,12 @@ class _ProtectionActiveScreenState extends State<ProtectionActiveScreen>
         await _coverAllDisplays();
         await windowManager.setAlwaysOnTop(true);
         await windowManager.focus();
+        if (_stopLocksWindows) await windowManager.setPreventClose(true);
       } else if (!wantBlackout && _overlayActive) {
         _overlayActive = false;
+        await windowManager.setPreventClose(false);
         await windowManager.setFullScreen(false);
-        await windowManager.setAlwaysOnTop(true);
+        await windowManager.setAlwaysOnTop(!_paused);
         await windowManager.setSize(W.panel);
         await windowManager.center();
         // Previously the panel stayed on screen, centred and always-on-top,
@@ -326,6 +398,24 @@ class _ProtectionActiveScreenState extends State<ProtectionActiveScreen>
     }
   }
 
+  // ── Hide now ──────────────────────────────────────────────────────────────
+
+  Future<void> _registerHotkey() async {
+    final bool ok = await HideHotkey.register(_toggleHidden);
+    if (mounted) {
+      setState(() => _hotkeyReady = ok);
+    } else {
+      await HideHotkey.unregister();
+    }
+  }
+
+  void _toggleHidden() {
+    if (!mounted) return;
+    setState(() => _hiddenByUser = !_hiddenByUser);
+    _publishStatus();
+    _applyWindowMode();
+  }
+
   // ── Camera ────────────────────────────────────────────────────────────────
 
   /// Chains work onto [_cameraOp] so the camera is never opened and closed at
@@ -337,38 +427,43 @@ class _ProtectionActiveScreenState extends State<ProtectionActiveScreen>
 
   void _onPauseChanged() {
     if (!mounted || _pause.isPaused == _paused) return;
-    _resumeRetry?.cancel();
+    _retry?.cancel();
     if (_pause.isPaused) {
       setState(() {
         _paused = true;
         _isStarting = false;
         _error = null;
+        _cameraFailed = false;
       });
       _applyWindowMode(); // Takes the blackout down if it is up.
-      _enqueueWindowOp(() => windowManager.setAlwaysOnTop(false));
+      _enqueueWindowOp(() => windowManager.setAlwaysOnTop(_blackoutWanted));
       _enqueueCameraOp(_cameraGazeService.stop);
     } else {
       setState(() => _paused = false);
       _enqueueWindowOp(() => windowManager.setAlwaysOnTop(true));
-      _resumeAfterPause();
+      _openWithRetry();
     }
+    _publishStatus();
   }
 
-  /// Reopens the camera once a pause ends. If it is still in use, brings the
-  /// panel up once to say the screen is not protected, then keeps trying
-  /// without interrupting again.
-  Future<void> _resumeAfterPause({bool announce = true}) async {
+  /// Opens the camera when nobody may be watching the window: after a pause and
+  /// at sign-in. If it will not open, brings the panel up once to say the
+  /// screen is not protected, then keeps trying without interrupting again.
+  ///
+  /// [quietAttempts] is how many failures to allow before saying so. A webcam
+  /// may need a few seconds after sign-in. Negative once it has been said.
+  Future<void> _openWithRetry({int quietAttempts = 0}) async {
     await _startCamera();
     if (!mounted || _paused || _error == null) return;
-    if (announce) _enqueueWindowOp(() => windowManager.show());
-    _resumeRetry = Timer(
-      _resumeRetryDelay,
-      () => _resumeAfterPause(announce: false),
+    if (quietAttempts == 0) _enqueueWindowOp(() => windowManager.show());
+    _retry = Timer(
+      quietAttempts > 0 ? _firstRetryDelay : _retryDelay,
+      () => _openWithRetry(quietAttempts: quietAttempts - 1),
     );
   }
 
   Future<void> _startCamera() {
-    _resumeRetry?.cancel();
+    _retry?.cancel();
     setState(() {
       _isStarting = true;
       _error = null;
@@ -392,7 +487,10 @@ class _ProtectionActiveScreenState extends State<ProtectionActiveScreen>
       }
       // Paused while opening: the pause has queued its own stop.
       if (_paused) return;
-      setState(() => _isStarting = false);
+      setState(() {
+        _isStarting = false;
+        _cameraFailed = _error != null;
+      });
       _lastNotifiedVisible = _gazeDetector.isScreenVisible;
       if (Platform.isWindows) _applyWindowMode();
     } catch (e) {
@@ -400,9 +498,21 @@ class _ProtectionActiveScreenState extends State<ProtectionActiveScreen>
         setState(() {
           _isStarting = false;
           _error = e.toString();
+          _cameraFailed = true;
         });
       }
     }
+  }
+
+  /// Stop, pressed on the black screen, where it may not be the user pressing.
+  void _stopFromBlackout() {
+    if (!_stopLocksWindows || _stopLock.refused) {
+      _stopProtection();
+      return;
+    }
+    if (_stopLock.isWaiting) return;
+    // The watchdog stops protection once Windows is seen to be locked.
+    setState(() => _stopLock.begin(DateTime.now(), accepted: lockWindows()));
   }
 
   Future<void> _stopProtection() async {
@@ -539,17 +649,24 @@ class _ProtectionActiveScreenState extends State<ProtectionActiveScreen>
         const Rule(),
         const SizedBox(height: S.x4),
         Text(_error!, style: T.body),
-        if (_resumeRetry?.isActive ?? false) ...[
+        if (_retry?.isActive ?? false) ...[
           const SizedBox(height: S.x3),
           Text(
-            'Your screen is not protected. The pause is over but the camera '
-            'could not be opened. Trying again every '
-            '${_resumeRetryDelay.inSeconds} seconds.',
+            'Your screen is not protected. SafeScreen keeps trying to open the '
+            'camera by itself.',
             style: T.body,
           ),
         ],
         const SizedBox(height: S.x6),
-        PanelButton(label: 'Retry', primary: true, onPressed: _startCamera),
+        PanelButton(
+          label: 'Retry',
+          primary: true,
+          onPressed:
+              () =>
+                  _retry?.isActive ?? false
+                      ? _openWithRetry(quietAttempts: -1)
+                      : _startCamera(),
+        ),
         const SizedBox(height: S.x2),
         PanelButton(label: 'Stop protection', onPressed: _stopProtection),
       ],
@@ -649,6 +766,14 @@ class _ProtectionActiveScreenState extends State<ProtectionActiveScreen>
           valueColor: shoulderLimited ? C.signal : C.ink,
           emphasis: shoulderLimited,
         ),
+        if (_hotkeyReady != null) ...[
+          const Rule(faint: true),
+          SpecRow(
+            label: 'Hide now',
+            value: _hotkeyReady! ? HideHotkey.label : 'Shortcut already in use',
+            valueColor: _hotkeyReady! ? C.ink : C.signal,
+          ),
+        ],
         const Rule(faint: true),
         SpecRow(
           label: 'Effects',
@@ -716,10 +841,20 @@ class _ProtectionActiveScreenState extends State<ProtectionActiveScreen>
   }
 
   String get _statusMessage {
-    if (_cameraGazeService.isReconnecting) return 'Camera lost, reconnecting';
+    if (_stopLock.isWaiting) return 'Locking Windows';
+    if (_stopLock.refused && _blackoutWanted) return 'Windows refused to lock';
+    if (_cameraGazeService.isReconnecting && !_hiddenByUser) {
+      return 'Camera lost, reconnecting';
+    }
     if (_lockFailed) return 'Windows refused to lock';
     final int? left = _absenceLock.secondsLeft(DateTime.now());
     if (left != null) return 'Locking Windows in $left s';
+    if (_hiddenByUser) {
+      // With Stop guarded, do not tell a passer-by how to undo this.
+      return _stopLocksWindows
+          ? 'Hidden by you'
+          : 'Hidden by you, ${HideHotkey.label} to show';
+    }
     return _gazeDetector.reason.message;
   }
 
@@ -785,8 +920,11 @@ class _ProtectionActiveScreenState extends State<ProtectionActiveScreen>
               SizedBox(
                 width: 220,
                 child: PanelButton(
-                  label: 'Stop protection',
-                  onPressed: _stopProtection,
+                  label:
+                      _stopLocksWindows && !_stopLock.refused
+                          ? 'Lock and stop'
+                          : 'Stop protection',
+                  onPressed: _stopFromBlackout,
                 ),
               ),
             ],

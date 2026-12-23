@@ -6,6 +6,22 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Hide now.** Ctrl+Alt+H blacks out the screen at once while protecting or
+  paused, without waiting for the camera. Press it again to undo.
+- **Choose your camera.** With more than one webcam, pick which one to use.
+- **Stop button locks Windows.** An optional setting that makes Stop protection
+  on the black screen lock the PC first. Off by default.
+- **Status in the tray.** The tooltip and menu say whether the screen is being
+  protected, paused or has a camera problem.
+
+### Fixed
+
+- Starting with Windows gave up if the camera was not ready or was in use at
+  sign-in, leaving the screen unprotected. SafeScreen now keeps trying, and
+  brings its window up to say so.
+
 ## [1.2.0] — 2026-12-21
 
 ### Added
