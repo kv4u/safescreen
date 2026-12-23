@@ -12,16 +12,15 @@
 <meta name="theme-color" content="#ece8e0">
 
 <style>
-/* Colours come from the app: its ink, its paper and its signal red. Large areas
-   stay paper or ink. Red is only for small signals, never a background: a full
-   field of it was hard on the eyes.
+/* Colours come from the app: its ink, its paper and its signal red. Section
+   backgrounds stay paper or ink, because a full field of orange was hard on the
+   eyes. Orange marks what to press and what is active.
    No web fonts and no scripts from elsewhere: this page makes no third-party
    requests, like the app it describes. */
 :root {
   color-scheme: light;
-  --red: #b83711;
+  --red: #cf430d;
   --desk: #dcd6ca;
-  --sage: #b4c3bb;
   --ink: #16161a;
   --soft: #4b4843;
   --paper: #ece8e0;
@@ -50,9 +49,9 @@ kbd, code { font-family: var(--mono); font-size: .88em; }
 .btn {
   display: inline-flex; align-items: center; min-height: 50px; padding: 10px 24px;
   font: 600 1rem/1.2 var(--text); text-decoration: none; border-radius: 6px;
-  background: var(--ink); color: #fff; border: 2px solid var(--ink); transition: background .15s, color .15s;
+  background: var(--red); color: #fff; border: 2px solid var(--red); transition: background .15s, color .15s;
 }
-.btn:hover { background: #3b3b43; border-color: #3b3b43; }
+.btn:hover { background: var(--ink); border-color: var(--ink); }
 .btn.line { background: transparent; color: var(--ink); border-color: #16161a80; }
 .btn.line:hover { background: #fff; border-color: var(--ink); }
 .btns { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
@@ -94,16 +93,16 @@ nav .logo { display: flex; align-items: center; gap: 10px; margin-right: auto; f
 .dark span { color: #ff8a63; }
 
 .desk { background: var(--desk); padding-block: 26px 34px; }
-.rig { display: grid; grid-template-columns: 290px 1fr 250px; gap: 20px 36px; align-items: center; }
-.cam { border-radius: 8px; overflow: hidden; background: #cfc8bb; }
-.cam svg { width: 100%; }
+.rig { display: grid; grid-template-columns: 340px 1fr 240px; gap: 20px 36px; align-items: center; }
+.cam { position: relative; aspect-ratio: 16 / 10; border-radius: 8px; overflow: hidden; background: #cfc8bb; }
+.cam > * { position: absolute; inset: 0; width: 100%; height: 100%; }
 .rig label { font-weight: 600; font-size: 1.1rem; }
 .rig output { float: right; font: 600 1.1rem var(--mono); }
 .rig p { font-size: .95rem; margin-top: 6px; }
 input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 44px; margin: 4px 0 0; background: none; cursor: grab; }
 /* The pale stretch is the 21.25 degrees either side that count as attentive. */
-input[type=range]::-webkit-slider-runnable-track { height: 14px; border-radius: 7px; background: linear-gradient(90deg, var(--ink) 32.3%, var(--sage) 32.3% 67.7%, var(--ink) 67.7%); }
-input[type=range]::-moz-range-track { height: 14px; border-radius: 7px; background: linear-gradient(90deg, var(--ink) 32.3%, var(--sage) 32.3% 67.7%, var(--ink) 67.7%); }
+input[type=range]::-webkit-slider-runnable-track { height: 14px; border-radius: 7px; background: linear-gradient(90deg, var(--ink) 32.3%, #f3b699 32.3% 67.7%, var(--ink) 67.7%); }
+input[type=range]::-moz-range-track { height: 14px; border-radius: 7px; background: linear-gradient(90deg, var(--ink) 32.3%, #f3b699 32.3% 67.7%, var(--ink) 67.7%); }
 input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 32px; height: 32px; margin-top: -9px; border-radius: 50%; background: #fff; border: 7px solid var(--red); box-shadow: 0 2px 5px #0006; }
 input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 7px solid var(--red); }
 .acts { display: grid; gap: 8px; }
@@ -112,10 +111,10 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 
   color: var(--ink); background: #ffffff80; border: 1px solid #16161a40; border-radius: 6px;
 }
 .acts button:hover { background: #fff; }
-.acts button[aria-pressed=true] { background: var(--ink); color: #fff; border-color: var(--ink); }
+.acts button[aria-pressed=true] { background: var(--red); color: #fff; border-color: var(--red); }
 .count { display: flex; align-items: center; gap: 5px; margin-top: 12px; font-size: .95rem; }
 .count i { width: 26px; height: 8px; border-radius: 2px; background: #16161a2e; }
-.count i.on { background: var(--ink); }
+.count i.on { background: var(--red); }
 .count span { margin-left: 8px; }
 
 /* Facts */
@@ -155,7 +154,7 @@ figcaption { margin-top: 12px; font-size: .95rem; color: var(--soft); }
 .route li { flex: 1; padding: 18px 16px 18px 34px; background: #2a2a2f; clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 50%, calc(100% - 18px) 100%, 0 100%, 18px 50%); font-size: 1rem; line-height: 1.35; }
 .route li:first-child { padding-left: 20px; clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 50%, calc(100% - 18px) 100%, 0 100%); }
 .route li b { display: block; }
-.route.ours li { background: var(--paper); color: var(--ink); }
+.route.ours li { background: var(--red); }
 .route li.gap { visibility: hidden; }
 .night .prose { display: grid; grid-template-columns: 1fr 1fr; gap: 24px 56px; margin-top: 44px; color: #d6d1c7; }
 
@@ -268,7 +267,9 @@ footer span { margin-left: auto; padding-block: 8px; }
 
   <div class="desk">
     <div class="in rig">
-      <div class="cam"><svg id="cam" viewBox="0 0 320 200" role="img" aria-label="Drawing of what the webcam sees: your head, with the six points the detector finds"></svg></div>
+      <div class="cam" role="img" aria-label="What the webcam sees: your head, with the six points the detector finds">
+        <svg id="room" viewBox="0 0 320 200"></svg><canvas id="heads" width="960" height="600"></canvas><svg id="marks" viewBox="0 0 320 200"></svg>
+      </div>
       <div>
         <output id="deg" for="yaw">0°</output>
         <label for="yaw">Turn your head</label>
@@ -302,19 +303,19 @@ footer span { margin-left: auto; padding-block: 8px; }
     </p>
     <ul class="where">
       <li>
-        <svg viewBox="0 0 240 150" aria-hidden="true"><rect width="240" height="150" fill="#91a19a"/><rect x="24" y="22" width="86" height="58" rx="14" fill="#f4f0e7"/><path d="M24 64q24-16 46-6t40-8v16a14 14 0 0 1-14 14H38a14 14 0 0 1-14-14z" fill="#cbbba0"/><rect x="140" y="22" width="86" height="58" rx="14" fill="#f4f0e7"/><path d="M140 56q30 12 50 2t36 2v6a14 14 0 0 1-14 14h-58a14 14 0 0 1-14-14z" fill="#cbbba0"/><path d="M0 150V96q0-10 10-10h34q10 0 12 10l10 54z" fill="#55625d"/><path d="M96 116h122v7H96z" fill="#16161a"/><path d="M118 74h66l8 42h-66z" fill="#16161a"/><path d="M204 123h8v27h-8z" fill="#55625d"/></svg>
+        <svg viewBox="0 0 240 150" aria-hidden="true"><rect width="240" height="150" fill="#91a19a"/><rect x="24" y="22" width="86" height="58" rx="14" fill="#f4f0e7"/><path d="M24 64q24-16 46-6t40-8v16a14 14 0 0 1-14 14H38a14 14 0 0 1-14-14z" fill="#cbbba0"/><rect x="140" y="22" width="86" height="58" rx="14" fill="#f4f0e7"/><path d="M140 56q30 12 50 2t36 2v6a14 14 0 0 1-14 14h-58a14 14 0 0 1-14-14z" fill="#cbbba0"/><path d="M0 150V96q0-10 10-10h34q10 0 12 10l10 54z" fill="#cf430d"/><path d="M96 116h122v7H96z" fill="#16161a"/><path d="M118 74h66l8 42h-66z" fill="#16161a"/><path d="M204 123h8v27h-8z" fill="#55625d"/></svg>
         <h3>Trains and planes</h3><p>A tray table is not a private office, and the person opposite has an excellent viewing angle.</p>
       </li>
       <li>
-        <svg viewBox="0 0 240 150" aria-hidden="true"><rect width="240" height="150" fill="#16161a"/><path d="M0 0h240v34H0z" fill="#26262b"/><path d="M20 14h54v7H20zM93 14h54v7H93zM166 14h54v7h-54z" fill="#f4f0e7"/><path d="M0 112h240v8H0z" fill="#91a19a"/><g fill="#ece8e0"><path d="M18 66h56v36H18zM92 66h56v36H92zM166 66h56v36h-56z"/><path d="M42 102h8v10h-8zM116 102h8v10h-8zM190 102h8v10h-8z"/></g><circle cx="120" cy="104" r="15" fill="#6b4a36"/><path d="M92 150q0-28 28-28t28 28z" fill="#b83711"/></svg>
+        <svg viewBox="0 0 240 150" aria-hidden="true"><rect width="240" height="150" fill="#16161a"/><path d="M0 0h240v34H0z" fill="#26262b"/><path d="M20 14h54v7H20zM93 14h54v7H93zM166 14h54v7h-54z" fill="#f4f0e7"/><path d="M0 112h240v8H0z" fill="#91a19a"/><g fill="#ece8e0"><path d="M18 66h56v36H18zM92 66h56v36H92zM166 66h56v36h-56z"/><path d="M42 102h8v10h-8zM116 102h8v10h-8zM190 102h8v10h-8z"/></g><circle cx="120" cy="104" r="15" fill="#6b4a36"/><path d="M92 150q0-28 28-28t28 28z" fill="#cf430d"/></svg>
         <h3>Open-plan offices</h3><p>Where "have you got a quick second?" arrives from behind you, mid-sentence, at walking pace.</p>
       </li>
       <li>
-        <svg viewBox="0 0 240 150" aria-hidden="true"><rect width="240" height="150" fill="#cbbba0"/><path d="M120 0v26" stroke="#16161a" stroke-width="3"/><path d="M86 52q0-28 34-28t34 28z" fill="#16161a"/><path d="M86 52h68l34 60H52z" fill="#dfd1b8"/><path d="M0 112h240v38H0z" fill="#55625d"/><path d="M126 70h62l6 42h-74z" fill="#16161a"/><path d="M50 84h40v14q0 14-14 14H64q-14 0-14-14z" fill="#fff"/><path d="M90 88h5a7 7 0 0 1 0 15h-7" fill="none" stroke="#fff" stroke-width="5"/></svg>
+        <svg viewBox="0 0 240 150" aria-hidden="true"><rect width="240" height="150" fill="#cbbba0"/><path d="M120 0v26" stroke="#16161a" stroke-width="3"/><path d="M86 52q0-28 34-28t34 28z" fill="#cf430d"/><path d="M86 52h68l34 60H52z" fill="#dfd1b8"/><path d="M0 112h240v38H0z" fill="#55625d"/><path d="M126 70h62l6 42h-74z" fill="#16161a"/><path d="M50 84h40v14q0 14-14 14H64q-14 0-14-14z" fill="#fff"/><path d="M90 88h5a7 7 0 0 1 0 15h-7" fill="none" stroke="#fff" stroke-width="5"/></svg>
         <h3>Cafés and libraries</h3><p>The best power socket is never the seat with its back to a wall.</p>
       </li>
       <li>
-        <svg viewBox="0 0 240 150" aria-hidden="true"><rect width="240" height="150" fill="#d3cdc1"/><path d="M0 112h240v38H0z" fill="#55625d"/><rect x="34" y="28" width="112" height="70" rx="5" fill="#16161a"/><path d="M80 98h20v14H80zM66 108h48v5H66z" fill="#26262b"/><path d="M168 74q0-12 12-12h34q12 0 12 12v34h-58z" fill="#b83711"/><path d="M160 104h74v10h-74zM192 114h10v36h-10z" fill="#16161a"/></svg>
+        <svg viewBox="0 0 240 150" aria-hidden="true"><rect width="240" height="150" fill="#d3cdc1"/><path d="M0 112h240v38H0z" fill="#55625d"/><rect x="34" y="28" width="112" height="70" rx="5" fill="#16161a"/><path d="M80 98h20v14H80zM66 108h48v5H66z" fill="#26262b"/><path d="M168 74q0-12 12-12h34q12 0 12 12v34h-58z" fill="#cf430d"/><path d="M160 104h74v10h-74zM192 114h10v36h-10z" fill="#16161a"/></svg>
         <h3>Getting up for coffee</h3><p>The most common way a screen gets read is nobody being at it. Walk away and it goes dark on its own.</p>
       </li>
     </ul>
@@ -432,6 +433,113 @@ footer span { margin-left: auto; padding-block: 8px; }
   </div>
 </footer>
 
+<script id="headShader" type="x-shader/x-fragment">
+precision highp float;
+uniform vec4 view;                 // centre x, centre y, scale, pixels per unit
+uniform float yaw;
+uniform vec3 skin, hair, shirt;
+
+float ell(vec3 p, vec3 r) { float a = length(p / r), b = length(p / (r * r)); return a * (a - 1.) / b; }
+float cap(vec3 p, vec3 a, vec3 b, float r1, float r2) {
+  vec3 d = b - a; float h = clamp(dot(p - a, d) / dot(d, d), 0., 1.);
+  return length(p - a - d * h) - mix(r1, r2, h);
+}
+float add(float a, float b, float k) { float h = max(k - abs(a - b), 0.) / k; return min(a, b) - h * h * k * .25; }
+float cut(float a, float b, float k) { return -add(-a, b, k); }
+vec3 turn(vec3 p) { float c = cos(yaw), s = sin(yaw); return vec3(p.x * c - p.z * s, p.y, p.x * s + p.z * c); }
+
+const vec3 EYE = vec3(.272, .03, .575);
+
+float skinD(vec3 p) {
+  vec3 q = vec3(abs(p.x), p.yz);                       // the face is symmetric
+  float d = ell(p - vec3(0., .24, -.08), vec3(.72, .78, .84));
+  d = add(d, ell(p - vec3(0., -.30, .13), vec3(.585, .66, .59)), .28);
+  d = add(d, ell(p - vec3(0., -.80, .41), vec3(.25, .15, .19)), .26);
+  d = add(d, length(q - vec3(.33, -.24, .45)) - .19, .24);
+  d = add(d, cap(q, vec3(0., .19, .69), vec3(.42, .19, .54), .07, .05), .14);
+  d = cut(d, length(q - vec3(.265, .02, .86)) - .165, .15);
+  vec3 e = q - EYE;                                    // lids wrap the eyeball
+  float ball = length(e);
+  d = add(d, max(ball - .168, .052 - e.y - e.z * .06), .035);
+  d = add(d, max(ball - .160, e.y + .078), .05);
+  d = add(d, cap(p, vec3(0., .12, .67), vec3(0., -.21, .88), .055, .085), .10);
+  d = add(d, length(p - vec3(0., -.245, .895)) - .098, .06);
+  d = add(d, length(q - vec3(.092, -.275, .80)) - .066, .05);
+  d = cut(d, length(q - vec3(.046, -.345, .87)) - .026, .03);
+  d = add(d, ell(p - vec3(0., -.52, .59), vec3(.29, .17, .14)), .14);
+  vec3 r = q - vec3(.735, .00, -.10);                  // ears
+  float ear = ell(r - vec3(.035, 0., 0.), vec3(.065, .215, .135));
+  ear = cut(ear, ell(r - vec3(.10, .02, .03), vec3(.05, .13, .075)), .04);
+  d = add(d, ear, .05);
+  return add(d, cap(p, vec3(0., -.70, -.14), vec3(0., -1.9, -.20), .34, .40), .16);
+}
+float lipD(vec3 p) {
+  float x = abs(p.x), up = .018 * exp(-x * x * 160.);
+  float a = ell(p - vec3(0., -.500 - up + x * x * .22, .715 - x * x * .95), vec3(.235, .037, .062));
+  float b = ell(p - vec3(0., -.566 + x * x * .75, .712 - x * x * .95), vec3(.205, .046, .066));
+  return min(a, b);
+}
+float hairD(vec3 p) {
+  float d = ell(p - vec3(0., .30, -.11), vec3(.785, .835, .895));
+  d += .007 * sin(p.x * 30. + p.z * 14. + 2. * sin(p.y * 7.)) + .004 * sin(p.x * 71. - p.z * 23.);
+  float line = p.y - mix(-.42, .66, smoothstep(-.42, .62, p.z)) + .05 * smoothstep(.12, .0, abs(p.x + .22));
+  d += .075 * (1. - smoothstep(0., .22, line));        // thins out at its edge
+  return max(d, -line * .7);
+}
+float bodyD(vec3 p) {
+  p.y = max(p.y - .2, -2.42);                          // straight below the chest
+  float d = ell(p - vec3(0., -2.42, -.22), vec3(1.62, .84, .66));
+  return max(add(d, ell(p - vec3(0., -1.65, -.18), vec3(.62, .30, .46)), .3), -(length((p - vec3(0., -1.28, .06)) * vec3(1., 1.2, 1.)) - .40));
+}
+float map(vec3 w) {
+  vec3 p = turn(w); vec3 q = vec3(abs(p.x), p.yz);
+  return min(min(min(skinD(p), length(q - EYE) - .148), min(lipD(p), hairD(p))), bodyD(w));
+}
+void main() {
+  vec2 xy = (gl_FragCoord.xy / view.w - vec2(view.x, 200. - view.y)) / view.z;
+  float z = 1.3, d = 0.; bool hit = false;
+  for (int i = 0; i < 96; i++) {
+    d = map(vec3(xy, z));
+    if (d < .003) { hit = true; break; }
+    z -= d * .75;
+    if (z < -1.2) break;
+  }
+  if (!hit) discard;
+  vec3 w = vec3(xy, z); vec2 e = vec2(.004, -.004);
+  vec3 n = normalize(e.xyy * map(w + e.xyy) + e.yyx * map(w + e.yyx) + e.yxy * map(w + e.yxy) + e.xxx * map(w + e.xxx));
+  vec3 p = turn(w), q = vec3(abs(p.x), p.yz);
+  float dS = skinD(p), dE = length(q - EYE) - .148, dL = lipD(p), dH = hairD(p), dB = bodyD(w);
+  vec3 c = skin; float gloss = .10, tight = 22.;
+  // Warmer cheeks and nose, soft brows, then the other materials.
+  c = mix(c, c * vec3(1.10, .84, .80), .55 * smoothstep(.30, .05, length(q - vec3(.36, -.22, .60))));
+  c = mix(c, c * vec3(1.08, .86, .82), .5 * smoothstep(.16, .05, length(p - vec3(0., -.25, .92))));
+  float by = .262 - 1.1 * (q.x - .27) * (q.x - .27) + .05 * (q.x - .27);
+  float brow = smoothstep(.040, .020, abs(p.y - by) * (1. + q.x * .8)) * smoothstep(.115, .16, q.x) * smoothstep(.47, .38, q.x) * step(.2, p.z);
+  c = mix(c, hair * 1.1, brow * .88);
+  if (dL < dS) { c = mix(skin, vec3(.62, .22, .19), .48); gloss = .22; }
+  if (dE < min(dS, dL)) {
+    vec3 g = normalize(q - EYE); float a = length(g.xy - vec2(0.));
+    c = mix(vec3(.93, .91, .88), vec3(.30, .17, .09), smoothstep(.47, .43, a));
+    c = mix(c, vec3(.03), smoothstep(.24, .20, a));
+    c *= smoothstep(.36, .16, g.y) * .55 + .45;
+    gloss = .9; tight = 90.;
+  }
+  if (dH < min(dS, dL)) { c = hair; gloss = .16; tight = 14.; }
+  if (dB < min(dS, dH)) { c = shirt; gloss = .02; }
+
+  vec3 key = normalize(vec3(-.46, .55, .88)), v = vec3(0., 0., 1.);
+  float ao = clamp(.45 + map(w + n * .10) * 3.2 + map(w + n * .28) * .9, 0., 1.);
+  float sh = 1., s = .06;                              // short soft shadow
+  for (int i = 0; i < 14; i++) { float h = map(w + key * s); sh = min(sh, 9. * h / s); s += clamp(h, .03, .16); if (sh < .02) break; }
+  sh = clamp(sh, 0., 1.);
+  float lit = max((dot(n, key) + .18) / 1.18, 0.) * mix(.30, 1., sh);
+  vec3 col = c * (vec3(1.10, 1.03, .94) * lit + vec3(.40, .43, .47) * (.62 + .38 * n.y) * ao);
+  col += c * vec3(.35, .10, .05) * (1. - abs(dot(n, key))) * .22 * ao;
+  col += gloss * pow(max(dot(n, normalize(key + v)), 0.), tight) * sh;
+  col += vec3(.95, .97, 1.) * pow(1. - max(n.z, 0.), 3.) * .16 * max(n.x + .3, 0.);
+  gl_FragColor = vec4(pow(clamp(col, 0., 1.), vec3(.94)), 1.);
+}
+</script>
 <script>
 (function () {
   'use strict';
@@ -446,9 +554,75 @@ footer span { margin-left: auto; padding-block: 8px; }
   var good = 0, visible = false;           // fails closed, like the app
   var goneAt = 0, visitorAt = 0;           // 0 to 1, for the drawing only
 
-  // ── Drawing ───────────────────────────────────────────────────────────
-  // Points sit on a cylinder, so the picture obeys the formula on the page:
-  // nose position between the ears = 0.5 + tan(yaw) / 2.
+  // ── The head ──────────────────────────────────────────────────────────
+  // Modelled and lit in the shader above. The detector's six points are placed
+  // on the same model, so they stay on the face as it turns.
+  var POINTS = [[-.272, .03, .72], [.272, .03, .72], [0, -.25, .99], [0, -.54, .76], [-.80, .02, -.08], [.80, .02, -.08]];
+  var gl = null, U = {}, pending = false;
+  var FULL = 960, wide = FULL, slow = 0, pixel = new Uint8Array(4);
+  function start3d() {
+    var c = $('heads');
+    var g = c.getContext('webgl', { antialias: false, failIfMajorPerformanceCaveat: true });
+    if (!g) return;
+    function part(type, src) { var o = g.createShader(type); g.shaderSource(o, src); g.compileShader(o); return o; }
+    var pr = g.createProgram();
+    g.attachShader(pr, part(g.VERTEX_SHADER, 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'));
+    g.attachShader(pr, part(g.FRAGMENT_SHADER, $('headShader').textContent));
+    g.linkProgram(pr);
+    // Compiling takes a good half second, so let the browser do it in the
+    // background where it can, rather than freezing the page.
+    var ext = g.getExtension('KHR_parallel_shader_compile');
+    pending = true;
+    (function wait() {
+      if (ext && !g.isContextLost() && !g.getProgramParameter(pr, ext.COMPLETION_STATUS_KHR)) return setTimeout(wait, 40);
+      pending = false;
+      if (g.getProgramParameter(pr, g.LINK_STATUS)) ready(g, pr, c);
+      draw();                                          // flat if it did not work
+    })();
+  }
+  function ready(g, pr, c) {
+    g.useProgram(pr);
+    g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer());
+    g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW);
+    var at = g.getAttribLocation(pr, 'a');
+    g.enableVertexAttribArray(at); g.vertexAttribPointer(at, 2, g.FLOAT, false, 0, 0);
+    ['view', 'yaw', 'skin', 'hair', 'shirt'].forEach(function (n) { U[n] = g.getUniformLocation(pr, n); });
+    g.enable(g.SCISSOR_TEST);
+    c.addEventListener('webglcontextlost', function () { gl = null; c.style.display = 'none'; draw(); });
+    gl = g;
+  }
+  function size(w) {
+    var c = $('heads');
+    if (c.width !== w) { c.width = w; c.height = w * 5 / 8; gl.viewport(0, 0, w, c.height); }
+  }
+  // Slower graphics get fewer pixels while the head moves, and the full
+  // picture once it stops. If even that is slow, the flat drawing takes over.
+  function pace(ms) {
+    slow = ms > 26 ? slow + 1 : 0;
+    if (slow < 3) return;
+    slow = 0;
+    if (wide > 400) wide = wide > 600 ? 600 : 400;
+    else if (ms > 70) { gl = null; $('heads').style.display = 'none'; }
+  }
+  function head3d(h) {
+    var k = $('heads').width / 320, w = 1.7 * h.s;
+    gl.scissor((h.x - w) * k, 0, 2 * w * k, (200 - h.y + 1.2 * h.s) * k);
+    gl.uniform4f(U.view, h.x, h.y, h.s, k);
+    gl.uniform1f(U.yaw, h.deg * Math.PI / 180);
+    gl.uniform3fv(U.skin, h.skin); gl.uniform3fv(U.hair, h.hair); gl.uniform3fv(U.shirt, h.shirt);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+  function marks(h, dots) {
+    var r = h.deg * Math.PI / 180, o = '<rect x="' + (h.x - 1.02 * h.s) + '" y="' + (h.y - 1.0 * h.s) + '" width="' + 2.04 * h.s + '" height="' + 2.08 * h.s + '" rx="3" fill="none" stroke="#fff" stroke-width="2"/>';
+    if (dots) POINTS.forEach(function (p) {
+      var x = p[0] * Math.cos(r) + p[2] * Math.sin(r), z = p[2] * Math.cos(r) - p[0] * Math.sin(r);
+      if (z < -.3) return;                             // round the back of the head
+      o += '<circle cx="' + (h.x + x * h.s) + '" cy="' + (h.y - p[1] * h.s) + '" r="3.6" fill="#ff5a26" stroke="#fff" stroke-width="1.5"/>';
+    });
+    return o;
+  }
+
+  // Flat version, for browsers without WebGL.
   function head(x, y, s, deg, skin, hair, shirt, tag) {
     var r = deg * Math.PI / 180;
     function at(az) { return 42 * Math.sin(r + az * Math.PI / 180); }
@@ -472,21 +646,31 @@ footer span { margin-left: auto; padding-block: 8px; }
     return o + '</g>';
   }
 
-  function draw() {
+  function draw(moving) {
+    var began = performance.now();
     var o = '<rect width="320" height="200" fill="#cfc8bb"/><rect x="22" y="18" width="82" height="84" fill="#eef3f2"/>' +
       '<path d="M22 78q26-22 46-8t36-10v42H22z" fill="#9fb3aa"/><path d="M61 18h4v84h-4zM22 58h82v4H22z" fill="#a89f8f"/>' +
       '<path d="M226 0h94v200h-94z" fill="#b9b09f"/>';
-    if (visitorAt > 0) o += head(262 + (1 - visitorAt) * 110, 82, .62, -8, '#e0ab88', '#7a4a24', '#16161a', false);
-    if (goneAt < 1) o += head(158 - goneAt * 260, 104, 1, yaw, '#b27a55', '#231a16', '#e9e4da', true);
-    $('cam').innerHTML = o;
+    var you = { x: 150 - goneAt * 260, y: 88, s: 58, deg: yaw, skin: [.66, .43, .30], hair: [.075, .055, .05], shirt: [.70, .67, .61] };
+    var them = { x: 264 + (1 - visitorAt) * 110, y: 74, s: 36, deg: -14, skin: [.86, .64, .51], hair: [.36, .20, .10], shirt: [.17, .20, .23] };
+    var over = '';
+    if (gl) { size(moving ? wide : FULL); gl.scissor(0, 0, FULL, FULL); gl.clear(gl.COLOR_BUFFER_BIT); }
+    if (visitorAt > 0) { if (gl) { head3d(them); over += marks(them, false); } else if (!pending) o += head(them.x, 82, .62, -8, '#e0ab88', '#7a4a24', '#16161a', false); }
+    if (goneAt < 1) { if (gl) { head3d(you); over += marks(you, true); } else if (!pending) o += head(158 - goneAt * 260, 104, 1, yaw, '#b27a55', '#231a16', '#e9e4da', true); }
+    $('room').innerHTML = o;
+    $('marks').innerHTML = over;
+    if (gl && moving) {                                // reading back waits for the drawing
+      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+      pace(performance.now() - began);
+    }
 
     var r = yaw * Math.PI / 180, m = MAX_YAW * Math.PI / 180, R = 205;
     var cx = 200, cy = 262, ok = Math.abs(yaw) <= MAX_YAW;
     function p(a, d) { return (cx + d * Math.sin(a)).toFixed(1) + ' ' + (cy - d * Math.cos(a)).toFixed(1); }
     $('plan').innerHTML =
-      '<path d="M' + cx + ' ' + cy + 'L' + p(-m, R) + 'A' + R + ' ' + R + ' 0 0 1 ' + p(m, R) + 'z" fill="#dfe6e1"/>' +
+      '<path d="M' + cx + ' ' + cy + 'L' + p(-m, R) + 'A' + R + ' ' + R + ' 0 0 1 ' + p(m, R) + 'z" fill="#fbdccd"/>' +
       '<rect x="100" y="22" width="200" height="14" rx="3" fill="#16161a"/><text x="200" y="14" text-anchor="middle" font-size="15" fill="#4b4843">Your screen</text>' +
-      '<path d="M' + cx + ' ' + cy + 'L' + p(r, 172) + '" stroke="' + (ok ? '#b83711' : '#16161a') + '" stroke-width="4" stroke-dasharray="' + (ok ? 'none' : '9 7') + '"/>' +
+      '<path d="M' + cx + ' ' + cy + 'L' + p(r, 172) + '" stroke="' + (ok ? '#cf430d' : '#16161a') + '" stroke-width="4" stroke-dasharray="' + (ok ? 'none' : '9 7') + '"/>' +
       '<g transform="rotate(' + yaw + ' ' + cx + ' ' + cy + ')"><path d="M188 212l12-19 12 19z" fill="#b27a55"/><ellipse cx="152" cy="262" rx="8" ry="12" fill="#b27a55"/><ellipse cx="248" cy="262" rx="8" ry="12" fill="#b27a55"/><circle cx="200" cy="260" r="48" fill="#231a16"/></g>' +
       '<text x="30" y="84" font-size="15" fill="#4b4843">Hidden</text><text x="370" y="84" text-anchor="end" font-size="15" fill="#4b4843">Hidden</text>' +
       '<text x="200" y="266" text-anchor="middle" font-size="19" font-weight="600" fill="#fff">' + Math.round(yaw) + '°</text>';
@@ -500,7 +684,7 @@ footer span { margin-left: auto; padding-block: 8px; }
     yaw += (ty - yaw) * k; goneAt += (tg - goneAt) * k; visitorAt += (tv - visitorAt) * k;
     var done = Math.abs(ty - yaw) < .2 && Math.abs(tg - goneAt) < .005 && Math.abs(tv - visitorAt) < .005;
     if (done) { yaw = ty; goneAt = tg; visitorAt = tv; }
-    draw();
+    draw(!done);
     running = !done;
     if (running) requestAnimationFrame(step);
   }
@@ -545,6 +729,7 @@ footer span { margin-left: auto; padding-block: 8px; }
     });
   });
 
+  start3d();
   draw();
   setInterval(tick, TICK_MS);
 })();
